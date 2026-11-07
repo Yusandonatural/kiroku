@@ -313,6 +313,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 @media (max-width:520px){.reg.nb{grid-template-columns:22px minmax(0,1fr)}.reg.nb .regf{grid-column:2}}
 .sidetabs{display:flex;gap:8px;margin:0 0 14px;column-span:all}
 .sidetabs .chip{flex:1;text-align:center}
+.regmove{display:flex;gap:6px;justify-self:end;grid-column:2}
+.regmove .btn{padding:4px 12px}
+.regno{grid-column:1;align-self:center;font-weight:700}
 .regfold{margin:10px 0}
 .regfold>summary{cursor:pointer;padding:6px 0;margin:0}
 .tplbox{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
@@ -1203,6 +1206,7 @@ p.secsub .en{display:block;color:var(--faint)}
           <select id="bLot"></select>
         </div>
         <button class="btn" type="button" id="tplBAttach"><span class="ja">トレース資料と記録を書き出す</span><span class="en">Export the trace and records</span></button>
+        <button class="btn" type="button" id="tplBProc"><span class="ja">製品ごとの手順書を書き出す</span><span class="en">Export the product procedures</span></button>
         <div id="tplBReport"></div>
       </div>
     </div>
@@ -4757,7 +4761,11 @@ var BREG={
     {k:"cert",ja:"認証機関",en:"Certifier"},{k:"kg",ja:"1ロットの重量(kg)",en:"Weight per lot (kg)"},
     {k:"ratio",ja:"配合割合(％)",en:"Ratio (%)"}]},
   steps:{max:12,ja:"工程（B-G）",en:"Flow steps",cols:[
-    {k:"ja",ja:"工程",en:"Step"},{k:"note",ja:"説明",en:"Note",wide:true}]}
+    {k:"ja",ja:"工程",en:"Step"},{k:"note",ja:"説明",en:"Note",wide:true}]},
+  procedure:{max:30,order:true,ja:"加工の手順（手順書）",en:"Processing procedure",cols:[
+    {k:"step",ja:"手順",en:"Step"},{k:"place",ja:"場所",en:"Where",list:"bPlaces"},
+    {k:"machine",ja:"使う機械",en:"Machine",list:"bMachines"},{k:"cond",ja:"温度・時間など",en:"Temperature, time etc."},
+    {k:"note",ja:"注意すること",en:"Points to watch",wide:true}]}
 };
 var BPROD_COLS=[
   {k:"label",ja:"一括表示の名称",en:"Name on the label"},{k:"name",ja:"商品名",en:"Product name"},
@@ -4785,7 +4793,8 @@ function regField(row,c,save,cls){
       if((row[c.k]||"")===o[0])op.selected=true;inp.appendChild(op);
     });
     if(!row[c.k]&&c.opts[0][0])row[c.k]=c.opts[0][0];
-  }else{inp=document.createElement("input");inp.type=c.type||"text";inp.value=row[c.k]||"";}
+  }else{inp=document.createElement("input");inp.type=c.type||"text";inp.value=row[c.k]||"";
+    if(c.list)inp.setAttribute("list",c.list);}
   inp.onchange=function(){row[c.k]=this.value;save();};
   lab.appendChild(inp);
   return lab;
@@ -4796,6 +4805,16 @@ function regList(sec,spec,list,rerender){
     spec.cols.forEach(function(c){r.appendChild(regField(row,c,saveApp));});
     var del=bi(el("button","btn ghost danger regdel"),"この行を消す","Remove");del.type="button";
     del.onclick=function(){list.splice(i,1);saveApp();rerender();};
+    if(spec.order){
+      var mv=el("div","regmove");
+      r.appendChild(el("span","regno",String(i+1)));
+      [["▲",-1,"上へ"],["▼",1,"下へ"]].forEach(function(x){
+        var b=el("button","btn ghost",x[0]);b.type="button";b.setAttribute("aria-label",x[2]);b.disabled=!list[i+x[1]];
+        b.onclick=function(){var t=list[i];list[i]=list[i+x[1]];list[i+x[1]]=t;saveApp();rerender();};
+        mv.appendChild(b);
+      });
+      r.appendChild(mv);
+    }
     r.appendChild(del);sec.appendChild(r);
   });
   if(list.length<spec.max){
@@ -4815,6 +4834,14 @@ function renderBReg(){
   var box=document.getElementById("bRegBox");if(!box)return;
   box.textContent="";
   var b=appB();
+  /* places and machines the procedure can pick from, or type something else */
+  var lists={bPlaces:b.facilities.map(function(f){return f.name;}),bMachines:[]};
+  b.equip.forEach(function(l){(l||[]).forEach(function(e){if(e.name&&lists.bMachines.indexOf(e.name)<0)lists.bMachines.push(e.name);});});
+  Object.keys(lists).forEach(function(id){
+    var dl=document.createElement("datalist");dl.id=id;
+    lists[id].forEach(function(v){var o=document.createElement("option");o.value=v;dl.appendChild(o);});
+    box.appendChild(dl);
+  });
   var head=el("div","reg");
   [{k:"applyKind",ja:"申請の区分",en:"Application type",opts:[["new","新規 New"],["renew","継続 Renewal"]]},
    {k:"cert",ja:"認証番号（継続のとき）",en:"Certificate no. (renewal)"},
@@ -4860,11 +4887,29 @@ function renderBReg(){
       opts:[["","—"]].concat(TEAS.map(function(t){return [t.k,t.ja];}))},saveApp));
     BPROD_COLS.forEach(function(c){pr.appendChild(regField(cur,c,saveApp));});
     pd.appendChild(pr);
-    if(!cur.raws)cur.raws=[];if(!cur.steps)cur.steps=[];
+    if(!cur.raws)cur.raws=[];if(!cur.steps)cur.steps=[];if(!cur.procedure)cur.procedure=[];
     pd.appendChild(bi(el("h3","regh"),BREG.raws.ja,BREG.raws.en));
     regList(pd,BREG.raws,cur.raws,renderBReg);
     pd.appendChild(bi(el("h3","regh"),BREG.steps.ja,BREG.steps.en));
     regList(pd,BREG.steps,cur.steps,renderBReg);
+    pd.appendChild(bi(el("h3","regh"),BREG.procedure.ja,BREG.procedure.en));
+    pd.appendChild(bi(el("p","hint"),"申請書の B-G より詳しい、作業の手順です。ここに入れても申請書の欄は変わりません。","More detail than B-G, step by step. This does not change the application sheets."));
+    regList(pd,BREG.procedure,cur.procedure,renderBReg);
+    var others=b.products.filter(function(q){return q!==cur&&(q.procedure||[]).length;});
+    if(others.length){
+      var cs=document.createElement("select");
+      var o0=document.createElement("option");o0.value="";o0.textContent="—";cs.appendChild(o0);
+      others.forEach(function(q){
+        var o=document.createElement("option");o.value=b.products.indexOf(q);
+        o.textContent=(q.name||q.label||"")+"（"+q.procedure.length+"）";cs.appendChild(o);
+      });
+      cs.onchange=function(){
+        var q=b.products[+this.value];if(!q)return;
+        if(cur.procedure.length&&!confirm("いま入っている手順は置き換わります。\nThis replaces the current procedure.")){this.value="";return;}
+        cur.procedure=JSON.parse(JSON.stringify(q.procedure));saveApp();renderBReg();
+      };
+      var cl=el("label","regf wide");cl.appendChild(bi(el("span","lb"),"別の製品の手順をコピーする","Copy the procedure from another product"));cl.appendChild(cs);pd.appendChild(cl);
+    }
     var rm=bi(el("button","btn ghost danger"),"この製品を消す","Remove this product");rm.type="button";
     rm.onclick=function(){
       if(!confirm("「"+(cur.name||cur.label||"")+"」を消しますか？後ろの製品の番号が1つずつ繰り上がります。\nRemove this product? Later products move up one number."))return;
@@ -5278,9 +5323,17 @@ function importB(){
         });
       });
       var cur=appB(),all=got.prods.p.concat(got.prods.s);
+      /* the procedures live only in the app, so they follow the product across a re-import */
+      var lost=0;
+      cur.products.forEach(function(q){
+        if(!(q.procedure||[]).length)return;
+        var hit=all.filter(function(p){return !!p.small===!!q.small&&nameKey(p.name)===nameKey(q.name);})[0];
+        if(hit)hit.procedure=q.procedure;else lost++;
+      });
       var msg="加工の申請書から台帳に読み込みます：担当者 "+got.staff.length+"人・施設 "+got.facilities.length+"件・機械 "+
         (got.equip[0].length+got.equip[1].length+got.equip[2].length)+"件・製品 "+all.length+"件（加工 "+got.prods.p.length+"・小分け "+got.prods.s.length+"）・出荷先 "+got.ships.length+"件";
       if(cur.products.length||cur.facilities.length)msg+="\n\nいま台帳にある内容は置き換わります。\nThis replaces what the register holds now.";
+      if(lost)msg+="\n\n申請書にない商品名の手順 "+lost+"件は消えます。\n"+lost+" procedures for products not in the workbook will be lost.";
       if(!confirm(msg))return;
       store.app.b={applyKind:meta.applyKind||"new",cert:meta.cert||"",changed:meta.changed||"no",notified:meta.notified||"",
         reviewLast:meta.reviewLast||"",reviewThis:meta.reviewThis||"",staff:got.staff,facilities:got.facilities,chems:got.chems,
@@ -5290,6 +5343,29 @@ function importB(){
       toast({ja:"台帳に読み込みました。内容を確かめてください",en:"Register filled from the workbook — please check it"});
     });
   });
+}
+/* the step-by-step procedure, one sheet per product */
+function procedureSheet(p,tag){
+  var c={},r=7;
+  c.A1="加工の手順書";
+  c.A2="商品名";c.B2=p.name||"";
+  c.A3="一括表示の名称";c.B3=p.label||"";
+  c.A4="製造場所";c.B4=p.site||"";
+  c.A6="№";c.B6="手順";c.C6="場所";c.D6="使う機械";c.E6="温度・時間など";c.F6="注意すること";
+  p.procedure.forEach(function(x,i){
+    c["A"+r]=i+1;c["B"+r]=x.step||"";c["C"+r]=x.place||"";c["D"+r]=x.machine||"";c["E"+r]=x.cond||"";c["F"+r]=x.note||"";r++;
+  });
+  return {name:safeSheetName(tag+" "+(p.name||p.label||"")),cells:c,cols:[14,24,18,20,24,40]};
+}
+function exportBProcedure(){
+  var sheets=[];
+  [[false,"加工"],[true,"小分け"]].forEach(function(g){
+    bGroup(g[0]).forEach(function(p,i){
+      if((p.procedure||[]).length)sheets.push(procedureSheet(p,g[1]+(i+1)));
+    });
+  });
+  if(!sheets.length){toast({ja:"手順が入っている製品がありません",en:"No product has a procedure yet"});return;}
+  downloadXlsx("yusando-kako-tejun.xlsx",sheets);
 }
 /* trace one graded lot back to the fields: the record the B-list calls トレース資料 */
 function traceSheet(g){
@@ -6344,6 +6420,7 @@ document.getElementById("bYear").onchange=function(){renderBYear();};
 document.getElementById("tplBExport").onclick=function(){exportB(bYearNow());};
 document.getElementById("tplBImport").onclick=function(){importB();};
 document.getElementById("tplBAttach").onclick=function(){exportBAttach(bYearNow());};
+document.getElementById("tplBProc").onclick=function(){exportBProcedure();};
 document.getElementById("pdfMonth").onclick=function(){pdfMonthRecords(mvY,mvM);};
 document.getElementById("pdfCal").onclick=function(){pdfMonthCalendar(mvY,mvM);};
 
