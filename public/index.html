@@ -634,6 +634,24 @@ p.secsub .en{display:block;color:var(--faint)}
   #printArea .p-page{break-after:page}
   #printArea .p-page:last-child{break-after:auto}
   #printArea .p-sheet td{font-size:7.5pt;min-width:8mm;height:4.5mm}
+  /* delivery note */
+  #printArea .dn{font-size:11pt}
+  #printArea .dn-top{display:flex;align-items:flex-start;gap:10mm;margin-bottom:8mm}
+  #printArea .dn-top h1{font-size:20pt;letter-spacing:.1em;margin:0;flex:0 0 auto}
+  #printArea .dn-no{flex:1;display:flex;gap:10mm;font-size:10pt;padding-top:3mm}
+  #printArea .dn-no b{font-weight:400;color:#333;margin-right:3mm}
+  #printArea .dn-party{display:flex;align-items:flex-start;justify-content:space-between;gap:8mm;margin-bottom:6mm}
+  #printArea .dn-to{font-size:16pt;font-weight:700;padding-top:6mm}
+  #printArea .dn-us{text-align:center;font-size:10pt;line-height:1.5;position:relative}
+  #printArea .dn-us .mark{height:26mm;display:block;margin:0 auto 1mm}
+  #printArea .dn-us .nm{font-size:12pt;font-weight:700;margin-top:1mm}
+  #printArea .dn-us .seal{position:absolute;right:-16mm;bottom:2mm;height:18mm}
+  #printArea .dn-lead{margin:0 0 5mm}
+  #printArea .dn table{width:100%;border-collapse:collapse}
+  #printArea .dn th,#printArea .dn td{border:.8pt solid #222;padding:4mm 4mm;font-size:11pt;vertical-align:middle}
+  #printArea .dn th{width:34%;background:#F5F5F0;text-align:center;font-weight:400}
+  #printArea .dn td b{font-weight:700}
+  #printArea .dn-foot{margin-top:8mm;text-align:right}
 }
 </style>
 </head>
@@ -671,6 +689,7 @@ p.secsub .en{display:block;color:var(--faint)}
     <button class="tab" role="tab" aria-selected="true" data-view="entry"><span class="ja">栽培</span><span class="en">Field</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="proc"><span class="ja">加工</span><span class="en">Processing</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="grade"><span class="ja">格付</span><span class="en">Grading</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="ship"><span class="ja">出荷</span><span class="en">Shipping</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="clean"><span class="ja">洗浄</span><span class="en">Cleaning</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="list"><span class="ja">記録</span><span class="en">Log</span></button>
     <button class="tab" role="tab" aria-selected="false" data-view="master"><span class="ja">台帳</span><span class="en">Registers</span></button>
@@ -900,6 +919,55 @@ p.secsub .en{display:block;color:var(--faint)}
     </div>
   </section>
 
+  <!-- ============ SHIPPING / DELIVERY ============ -->
+  <section id="view-ship" class="hidden">
+    <div class="card">
+      <p class="secsub">出したものを記録します。格付した製品も、製茶を頼むために送る生葉も、ここに残します。保存すると納品書を出せます。<span class="en">What left the farm: graded product, finished tea, or fresh leaf sent out to be made into aracha. A delivery note prints from the saved record.</span></p>
+      <div class="field">
+        <label class="lb" for="sdate"><span class="ja">納品日</span><span class="en">Delivery date</span></label>
+        <input type="date" id="sdate">
+      </div>
+
+      <div class="field">
+        <span class="lb"><span class="ja">出荷先</span><span class="en">Shipped to</span></span>
+        <div class="chips" id="sBuyerChips"></div>
+        <input type="text" id="sBuyerOther" placeholder="ここに書くと台帳に増えます / a new name is added to the register">
+      </div>
+
+      <div class="field">
+        <span class="lb"><span class="ja">出したもの</span><span class="en">What was shipped</span><span class="opt en">multiple ok / 複数可</span></span>
+        <div class="chips" id="sSrcChips"></div>
+        <div class="chips" id="sLotChips"></div>
+        <div id="sQtyRows"></div>
+        <p class="hint" id="sLotHint"></p>
+      </div>
+
+      <div class="field">
+        <span class="lb"><span class="ja">生産行程管理責任者</span><span class="en">Production process manager</span></span>
+        <div class="chips" id="sMgrChips"></div>
+      </div>
+
+      <div class="field">
+        <span class="lb"><span class="ja">有機の表示</span><span class="en">Organic labelling</span></span>
+        <div class="chips" id="sMarkChips"></div>
+        <p class="hint" id="sMarkHint"></p>
+      </div>
+
+      <div class="field">
+        <label class="lb" for="sMemo"><span class="ja">メモ</span><span class="en">Notes</span><span class="opt en">optional / 任意</span></label>
+        <textarea id="sMemo" placeholder="運賃・荷姿など / anything worth noting"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="sec"><span class="ja">納品書番号</span><span class="en">Delivery note number</span></h2>
+      <p><span class="lot" id="sNoPreview">—</span></p>
+      <p class="secsub" id="sNoNote">保存したあと、記録タブからその出荷を開くと納品書を出せます。<span class="en">Open the shipment from the Log tab after saving to print its delivery note.</span></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" id="sLastNote"><span class="ja">直前の出荷の納品書を出す</span><span class="en">Print the last shipment's note</span></button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CLEANING / CHANGEOVER ============ -->
   <section id="view-clean" class="hidden">
     <div class="card">
@@ -1037,6 +1105,7 @@ p.secsub .en{display:block;color:var(--faint)}
         <button class="btn primary" type="button" id="xYearRec"><span class="ja">1年分の作業記録を書き出す</span><span class="en">Export the year's records</span></button>
         <button class="btn" type="button" id="xAJ"><span class="ja">A-J(申請圃場の栽培履歴)を書き出す</span><span class="en">Export A-J (cultivation history)</span></button>
         <button class="btn" type="button" id="xApp"><span class="ja">継続申請書(下書き)を書き出す</span><span class="en">Export the application draft</span></button>
+        <button class="btn" type="button" id="xLedger"><span class="ja">格付管理記録(格付・出荷)を書き出す</span><span class="en">Export the grading and shipping ledger</span></button>
       </div>
       <p class="hint">作業記録の種類は、上の「入れる記録」で選んだものになります。A-Jは申請書と同じセル位置で、申請中の圃場ごとに1枚です。上で圃場を選ぶと、その圃場のA-Jだけになります。<span class="en">The yearly records use the kinds chosen under "Records to include" above. A-J matches the official form cell for cell, one sheet per applied field; choosing fields above limits it to those fields.</span></p>
     </div>
@@ -1162,6 +1231,24 @@ p.secsub .en{display:block;color:var(--faint)}
       <div id="factoryList"></div>
     </div>
 
+    <div class="card">
+      <h2 class="sec"><span class="ja">出荷先台帳</span><span class="en">Who we ship to</span></h2>
+      <p class="secsub">出荷の画面に出てくる相手先です。出荷のときに新しい名前を書くと、ここにも増えます。<span class="en">The names offered on the shipping screen. A name typed in on a shipment is added here too.</span></p>
+      <div id="buyerList"></div>
+      <div class="addrow">
+        <input type="text" id="buyerJa" placeholder="出荷先(日本語)">
+        <input type="text" id="buyerEn" placeholder="English (optional)">
+        <button class="btn" id="buyerAdd"><span class="ja">追加</span><span class="en">Add</span></button>
+      </div>
+      <h2 class="sec" style="margin-top:18px"><span class="ja">納品書に入れる画像</span><span class="en">Pictures on the delivery note</span></h2>
+      <p class="secsub">有機JASマークと社印を一度入れておくと、納品書に入ります。端末の中だけに保存され、同期はされません。<span class="en">Put the JAS mark and the company seal in once and the delivery note carries them. They stay on this device and are not synced.</span></p>
+      <p class="hint" id="noteImgStatus"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="btn" style="cursor:pointer"><span class="ja">JASマークの画像</span><span class="en">JAS mark</span><input type="file" id="noteMarkFile" accept="image/*" class="hidden"></label>
+        <label class="btn" style="cursor:pointer"><span class="ja">社印の画像</span><span class="en">Company seal</span><input type="file" id="noteSealFile" accept="image/*" class="hidden"></label>
+      </div>
+    </div>
+
     <div class="card" data-side="proc">
       <h2 class="sec"><span class="ja">JASマークシール受払台帳</span><span class="en">JAS seal ledger</span></h2>
       <p class="secsub">入荷・使用・廃棄と残数を管理します。使用枚数は格付記録から自動で入ります。年次調査でいちばん数の合わないところです。<span class="en">Receipts, use, spoilage and the balance. Seals used come straight from the grading records. This is where counts most often fail to reconcile at inspection.</span></p>
@@ -1250,6 +1337,7 @@ p.secsub .en{display:block;color:var(--faint)}
         <button class="btn" id="exportProcCsv"><span class="ja">加工記録をCSVで書き出す</span><span class="en">Export the processing log as CSV</span></button>
         <button class="btn" id="exportGradeCsv"><span class="ja">格付記録をCSVで書き出す</span><span class="en">Export the grading log as CSV</span></button>
         <button class="btn" id="exportCleanCsv"><span class="ja">洗浄記録をCSVで書き出す</span><span class="en">Export the cleaning log as CSV</span></button>
+        <button class="btn" id="exportShipCsv"><span class="ja">出荷記録をCSVで書き出す</span><span class="en">Export the shipping log as CSV</span></button>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <label class="btn primary" style="cursor:pointer"><span class="ja">CSVをまとめて取り込む</span><span class="en">Import CSV files</span><input type="file" id="importCsv" accept=".csv,text/csv" multiple style="display:none"></label>
@@ -1287,6 +1375,13 @@ p.secsub .en{display:block;color:var(--faint)}
 <script>
 (function(){
 "use strict";
+var BUYER_SEED=[
+  {ja:"有限会社 中井製茶場",en:"Nakai Seichajo"},
+  {ja:"東雲製茶工場",en:"NARA"},
+  {ja:"東芳製茶場",en:"Riverside"},
+  {ja:"直売所",en:"Farm shop"},
+  {ja:"通販(Shopify)",en:"Online store"}
+];
 var KEY="yusando_jas_prod_v1", OLDKEY="yusando_jas_nisshi_v2";
 
 /* ---------- bilingual dictionaries ---------- */
@@ -1437,6 +1532,8 @@ var MSG={
   needChecks:{ja:"確認項目をすべてチェックしてください",en:"Every check must be ticked to pass a lot"},
   needSealQty:{ja:"枚数を入れてください",en:"Please enter a count"},
   needEquip:{ja:"洗浄した設備を選んでください",en:"Please choose what was cleaned"},
+  needBuyer:{ja:"出荷先を選ぶか書いてください",en:"Please choose or type where it went"},
+  needShip:{ja:"出したものを選んで、量を入れてください",en:"Please choose what was shipped and its weight"},
   needMethod:{ja:"洗浄・切替の方法を書いてください",en:"Please write how it was cleaned"},
   needChecker:{ja:"確認した人を選んでください",en:"Please choose who checked it"},
   synced:{ja:"同期しました",en:"Synced"},
@@ -1534,6 +1631,8 @@ function load(){
   o.factories=(o.factories&&o.factories.length)?o.factories:JSON.parse(JSON.stringify(FACTORY_SEED));
   o.grades=o.grades||[];
   o.cleans=o.cleans||[];
+  o.ships=o.ships||[];
+  o.buyers=o.buyers||BUYER_SEED.slice();
   o.seals=o.seals||[];
   o.plans=o.plans||{};
   if(o.mastersDirty==null)o.mastersDirty=true;   /* first run pushes the registers */
@@ -1694,10 +1793,11 @@ function sync(){
   store.procs.forEach(function(p){if(!p.synced)out.records.push(recordOut("proc",p));});
   store.grades.forEach(function(g){if(!g.synced)out.records.push(recordOut("grade",g));});
   store.cleans.forEach(function(c){if(!c.synced)out.records.push(recordOut("clean",c));});
+  store.ships.forEach(function(x){if(!x.synced)out.records.push(recordOut("ship",x));});
   store.trash.forEach(function(t){if(!t.synced)out.records.push(recordOut(t.kind,t.rec));});
   if(store.mastersDirty){
     out.masters.all={updatedAt:store.mastersUpdated||Date.now(),body:{fields:store.fields,machines:store.machines,
-      workers:store.workers,factories:store.factories,masterRev:MASTER_REV,labels:labelMaps()}};
+      workers:store.workers,factories:store.factories,buyers:store.buyers,masterRev:MASTER_REV,labels:labelMaps()}};
   }
   if(store.sealsDirty){
     out.masters.seals={updatedAt:store.sealsUpdated||Date.now(),body:{entries:store.seals}};
@@ -1718,7 +1818,7 @@ function sync(){
     if(!res.ok)throw new Error("push failed");
     pushed.forEach(function(r){
       if(r.deleted){store.trash.forEach(function(t){if(t.rec.id===r.id)t.synced=true;});return;}
-      var list=r.kind==="log"?store.logs:r.kind==="proc"?store.procs:r.kind==="clean"?store.cleans:store.grades;
+      var list=r.kind==="log"?store.logs:r.kind==="proc"?store.procs:r.kind==="clean"?store.cleans:r.kind==="ship"?store.ships:store.grades;
       for(var i=0;i<list.length;i++){if(list[i].id===r.id&&(list[i].updatedAt||0)<=r.updatedAt)list[i].synced=true;}
     });
     if(mastersPushed)store.mastersDirty=false;
@@ -1731,7 +1831,7 @@ function sync(){
     if(!res||!res.ok)return;
     var d=res.data,changed=false;
     (d.records||[]).forEach(function(r){
-      var list=r.kind==="log"?store.logs:r.kind==="proc"?store.procs:r.kind==="grade"?store.grades:r.kind==="clean"?store.cleans:null;
+      var list=r.kind==="log"?store.logs:r.kind==="proc"?store.procs:r.kind==="grade"?store.grades:r.kind==="clean"?store.cleans:r.kind==="ship"?store.ships:null;
       if(!list)return;
       var local=null;
       for(var i=0;i<list.length;i++){if(list[i].id===r.id)local=list[i];}
@@ -1750,6 +1850,7 @@ function sync(){
       var b=m.all.body;
       if(b.fields)store.fields=b.fields;if(b.machines)store.machines=b.machines;
       if(b.workers)store.workers=b.workers;if(b.factories)store.factories=b.factories;
+      if(b.buyers)store.buyers=b.buyers;
       store.mastersUpdated=m.all.updatedAt;store.mastersDirty=false;changed=true;
       renderMaster();renderEntryChips();renderProc();
     }
@@ -2181,7 +2282,8 @@ function renderList(){
   var all=store.logs.map(function(l){return {kind:"log",o:l,date:l.date,u:l.updatedAt||0};})
     .concat(store.procs.map(function(p){return {kind:"proc",o:p,date:p.date,u:p.updatedAt||0};}))
     .concat(store.grades.map(function(g){return {kind:"grade",o:g,date:g.date,u:g.updatedAt||0};}))
-    .concat(store.cleans.map(function(c){return {kind:"clean",o:c,date:c.date,u:c.updatedAt||0};}));
+    .concat(store.cleans.map(function(c){return {kind:"clean",o:c,date:c.date,u:c.updatedAt||0};}))
+    .concat(store.ships.map(function(x){return {kind:"ship",o:x,date:x.date,u:x.updatedAt||0};}));
   var sorted=all.sort(function(a,b){
     if(a.date===b.date)return b.u-a.u;
     return a.date<b.date?1:-1;
@@ -2205,7 +2307,8 @@ function renderList(){
     }
     group.appendChild(item.kind==="log"?logCard(item.o)
       :item.kind==="proc"?procCard(item.o)
-      :item.kind==="clean"?cleanCard(item.o):gradeCard(item.o));
+      :item.kind==="clean"?cleanCard(item.o)
+      :item.kind==="ship"?shipCard(item.o):gradeCard(item.o));
   });
   if(hidden>0){
     var more=el("button","btn");more.type="button";more.style.width="100%";
@@ -3269,6 +3372,456 @@ function cleanCsv(){
   return "﻿"+rows.map(function(r){
     return r.map(function(x){return '"'+String(x==null?"":x).replace(/"/g,'""')+'"';}).join(",");
   }).join("\r\n");
+}
+
+/* ================= shipping, and the delivery note =================
+   What leaves the farm: graded product, finished tea, or fresh leaf sent to a
+   factory to be made into aracha. Each shipment names what it came from, so a
+   lot can be followed from the field to whoever received it, and the 納品書
+   prints straight from the saved record. */
+var SRCKIND=[
+  {k:"grade",ja:"格付した製品",   en:"Graded product"},
+  {k:"proc", ja:"荒茶・仕上げ品", en:"Aracha or finished tea"},
+  {k:"log",  ja:"収穫した生葉",   en:"Fresh leaf (harvest)"}
+];
+var SHIPMARK=[
+  {k:"jas", ja:"有機JASマークあり", en:"Carries the JAS mark"},
+  {k:"none",ja:"表示なし",         en:"No organic label"}
+];
+var sdraft={date:"",buyer:"",srcKind:"grade",items:{},mgr:"",mark:"none",markTouched:false};
+
+function shipKey(src,id,sub){return src+":"+id+(sub?":"+sub:"");}
+/* how much of one source has already gone out (the record being edited does not count) */
+function shippedQty(key){
+  var t=0;
+  store.ships.forEach(function(x){
+    if(x.id===editing.ship)return;
+    (x.items||[]).forEach(function(it){
+      if(shipKey(it.src,it.id,it.sub)===key)t+=(parseFloat(it.kg)||0);
+    });
+  });
+  return t;
+}
+/* everything that could be shipped, with what is left of it */
+function shipSources(kind){
+  var out=[];
+  if(kind==="log"){
+    store.logs.forEach(function(l){
+      var q=l.qtyByField||{};
+      Object.keys(q).forEach(function(fid){
+        var kg=parseFloat(q[fid]);if(isNaN(kg)||kg<=0)return;
+        var f=fieldOf(fid),key=shipKey("log",l.id,fid);
+        out.push({src:"log",id:l.id,sub:fid,date:l.date,lot:(l.lots||{})[fid]||"",
+          ja:f.ja+" の収穫",en:(f.en||f.ja)+" harvest",kg:kg,rest:kg-shippedQty(key),
+          organic:isApplied(f)?"organic":"nonorganic",fieldId:fid});
+      });
+    });
+  }else if(kind==="proc"){
+    store.procs.forEach(function(p){
+      var kg=parseFloat(p.out)||0;if(kg<=0)return;
+      var key=shipKey("proc",p.id);
+      out.push({src:"proc",id:p.id,date:p.date,lot:p.lot||"",
+        ja:((p.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||stageOf(p.stage).ja),
+        en:((p.teas||[]).map(function(k){return teaOf(k).en;}).join(" · ")||stageOf(p.stage).en),
+        kg:kg,rest:kg-shippedQty(key)-gradedFrom(p.id),organic:p.organic||"organic"});
+    });
+  }else{
+    store.grades.forEach(function(g){
+      if(g.result!=="pass")return;
+      var kg=parseFloat(g.qty)||0;if(kg<=0)return;
+      var key=shipKey("grade",g.id);
+      out.push({src:"grade",id:g.id,date:g.date,lot:g.lot||"",
+        ja:((g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"格付品"),
+        en:((g.teas||[]).map(function(k){return teaOf(k).en;}).join(" · ")||"Graded"),
+        kg:kg,rest:kg-shippedQty(key),organic:"organic"});
+    });
+  }
+  return out.sort(function(a,b){return a.date<b.date?1:-1;});
+}
+function srcById(src,id,sub){
+  var l=shipSources(src);
+  for(var i=0;i<l.length;i++){if(l[i].id===id&&(!sub||l[i].sub===sub))return l[i];}
+  return null;
+}
+function shipTotal(){
+  var t=0;
+  Object.keys(sdraft.items).forEach(function(k){var v=parseFloat(sdraft.items[k]);if(!isNaN(v))t+=v;});
+  return t;
+}
+function noteNoFor(date,seq){
+  return (date||today()).replace(/-/g,"")+(seq>1?"-"+p2(seq):"");
+}
+function nextNoteSeq(date){
+  var n=0;store.ships.forEach(function(x){if(x.date===date&&x.id!==editing.ship)n++;});
+  return n+1;
+}
+function buyerName(b){return b||"";}
+
+function renderShip(){
+  if(!sdraft.date)sdraft.date=today();
+  document.getElementById("sdate").value=sdraft.date;
+  if(!sdraft.mgr)sdraft.mgr=(store.workers[0]||"");
+
+  var bc=document.getElementById("sBuyerChips");bc.textContent="";
+  (store.buyers||[]).forEach(function(b){
+    bc.appendChild(chipEl(b.ja||b.name||b,b.en||"",sdraft.buyer===(b.ja||b.name||b),function(){
+      sdraft.buyer=(b.ja||b.name||b);renderShip();
+    }));
+  });
+  var bo=document.getElementById("sBuyerOther");
+  bo.oninput=function(){if(bo.value.trim()){sdraft.buyer=bo.value.trim();renderShipTotals();}};
+
+  var sc=document.getElementById("sSrcChips");sc.textContent="";
+  SRCKIND.forEach(function(k){
+    sc.appendChild(chipEl(k.ja,k.en,sdraft.srcKind===k.k,function(){
+      sdraft.srcKind=k.k;renderShip();
+    }));
+  });
+
+  var lc=document.getElementById("sLotChips");lc.textContent="";
+  var list=shipSources(sdraft.srcKind),shown=0;
+  list.forEach(function(it){
+    var key=shipKey(it.src,it.id,it.sub),picked=sdraft.items[key]!=null;
+    if(it.rest<=0.0001&&!picked)return;
+    shown++;
+    var label=(it.lot?it.lot+"　":"")+it.ja;
+    var sub=fmtKg(it.rest)+"kg 残り · "+it.date;
+    var c=chipEl(label,sub,picked,function(){
+      if(sdraft.items[key]!=null)delete sdraft.items[key];
+      else sdraft.items[key]=String(Math.round(it.rest*10)/10);
+      renderShip();
+    });
+    if(it.organic!=="organic")c.classList.add("unapplied");
+    lc.appendChild(c);
+  });
+  if(!shown){
+    var e=el("p","qempty");
+    e.appendChild(el("span",null,"出せるものがありません。先に収穫・加工・格付を記録してください。"));
+    e.appendChild(el("span","en","Nothing to ship yet — record the harvest, processing or grading first."));
+    lc.appendChild(e);
+  }
+
+  var qr=document.getElementById("sQtyRows");qr.textContent="";
+  Object.keys(sdraft.items).forEach(function(key){
+    var parts=key.split(":"),it=srcById(parts[0],parts[1],parts[2]);
+    var r=el("div","qrow"),nm=el("span","nm");
+    nm.appendChild(el("span","ja",(it?((it.lot?it.lot+" ":"")+it.ja):key)));
+    if(it)nm.appendChild(el("span","en",it.en));
+    r.appendChild(nm);
+    var inp=document.createElement("input");
+    inp.type="number";inp.inputMode="decimal";inp.min="0";inp.step="0.1";
+    inp.placeholder="0.0";inp.value=sdraft.items[key]||"";
+    inp.setAttribute("aria-label","出荷量 kg / shipped kg");
+    inp.oninput=function(){sdraft.items[key]=inp.value;renderShipTotals();};
+    r.appendChild(inp);r.appendChild(el("span","u","kg"));
+    qr.appendChild(r);
+  });
+
+  var mc=document.getElementById("sMgrChips");mc.textContent="";
+  store.workers.forEach(function(w){
+    var q=w.split("/");
+    mc.appendChild(chipEl(q[0].trim(),q.length>1?q.slice(1).join("/").trim():"",sdraft.mgr===w,function(){
+      sdraft.mgr=w;renderShip();
+    }));
+  });
+
+  var anyNon=false,allGraded=true;
+  Object.keys(sdraft.items).forEach(function(key){
+    var parts=key.split(":"),it=srcById(parts[0],parts[1],parts[2]);
+    if(!it)return;
+    if(it.organic!=="organic")anyNon=true;
+    if(it.src!=="grade")allGraded=false;
+  });
+  if(anyNon||!allGraded)sdraft.mark="none";
+  else if(!sdraft.markTouched&&Object.keys(sdraft.items).length)sdraft.mark="jas";
+  var kc=document.getElementById("sMarkChips");kc.textContent="";
+  SHIPMARK.forEach(function(m){
+    var c=chipEl(m.ja,m.en,sdraft.mark===m.k,function(){
+      if(m.k==="jas"&&(anyNon||!allGraded))return;
+      sdraft.mark=m.k;sdraft.markTouched=true;renderShip();
+    });
+    if(m.k==="jas"&&(anyNon||!allGraded)){c.disabled=true;c.style.opacity=".4";c.style.cursor="default";}
+    if(m.k==="none")c.classList.add("unapplied");
+    kc.appendChild(c);
+  });
+  var mh=document.getElementById("sMarkHint");mh.textContent="";
+  if(anyNon){
+    mh.appendChild(el("span",null,"有機でないものが入っているため、有機の表示はできません。"));
+    mh.appendChild(el("span","en","Something non-organic is included, so it cannot carry an organic label."));
+  }else if(!allGraded){
+    mh.appendChild(el("span",null,"格付していないものは有機JASマークを貼れません。生葉や荒茶を委託先に送るときはこのままで結構です。"));
+    mh.appendChild(el("span","en","Only graded product may carry the JAS mark; leaf or aracha sent out for processing does not."));
+  }else{
+    mh.appendChild(el("span",null,"格付済みの製品だけです。有機JASマークを貼って出せます。"));
+    mh.appendChild(el("span","en","Graded product only — it may go out with the JAS mark."));
+  }
+  renderShipTotals();
+}
+function renderShipTotals(){
+  var h=document.getElementById("sLotHint");h.textContent="";
+  var t=shipTotal();
+  h.appendChild(el("span",null,"合計 "+fmtKg(t)+" kg"));
+  h.appendChild(el("span","en","Total "+fmtKg(t)+" kg"));
+  var over=[];
+  Object.keys(sdraft.items).forEach(function(key){
+    var parts=key.split(":"),it=srcById(parts[0],parts[1],parts[2]);
+    var v=parseFloat(sdraft.items[key]);
+    if(it&&!isNaN(v)&&v>it.rest+0.0001)over.push((it.lot||it.ja)+"（残り "+fmtKg(it.rest)+"kg）");
+  });
+  if(over.length){
+    var w=el("span",null,"残りより多く出しています："+over.join("、"));
+    w.style.color="var(--warn)";w.style.fontWeight="700";h.appendChild(w);
+  }
+  document.getElementById("sNoPreview").textContent=noteNoFor(sdraft.date,nextNoteSeq(sdraft.date||today()));
+}
+function saveShip(){
+  if(busy)return;
+  var other=document.getElementById("sBuyerOther").value.trim();
+  var buyer=other||sdraft.buyer;
+  if(!buyer){toast(MSG.needBuyer);return;}
+  var items=[];
+  Object.keys(sdraft.items).forEach(function(key){
+    var parts=key.split(":"),it=srcById(parts[0],parts[1],parts[2]);
+    var kg=parseFloat(sdraft.items[key]);
+    if(isNaN(kg)||kg<=0)return;
+    items.push({src:parts[0],id:parts[1],sub:parts[2]||"",kg:kg,
+      lot:it?it.lot:"",name:it?it.ja:"",date:it?it.date:"",fieldId:it?(it.fieldId||""):""});
+  });
+  if(!items.length){toast(MSG.needShip);return;}
+  busy=true;
+  var date=sdraft.date||today();
+  /* a name typed in by hand joins the register */
+  if(other&&!(store.buyers||[]).some(function(b){return (b.ja||b.name||b)===other;})){
+    store.buyers.push({ja:other,en:""});pushMasters();
+  }
+  var total=0;items.forEach(function(it){total+=it.kg;});
+  var rec={
+    id:uid(),kind:"ship",date:date,buyer:buyer,items:items,qty:Math.round(total*1000)/1000,
+    mgr:sdraft.mgr,mark:sdraft.mark,no:noteNoFor(date,nextNoteSeq(date)),
+    memo:document.getElementById("sMemo").value,
+    updatedAt:Date.now(),synced:false
+  };
+  var edited=commitEdit("ship",store.ships,rec);
+  persist();scheduleSync();setStatus();renderList();
+  var wasOnline=online();
+  lastShipId=rec.id;
+  sdraft={date:date,buyer:sdraft.buyer,srcKind:sdraft.srcKind,items:{},mgr:rec.mgr,mark:"none",markTouched:false};
+  document.getElementById("sMemo").value="";
+  document.getElementById("sBuyerOther").value="";
+  renderShip();
+  toast(edited?MSG.edited:wasOnline?MSG.saved:MSG.savedLocal);
+  busy=false;
+  if(edited)backToDay(rec.date);
+}
+var lastShipId=null;
+function shipCard(x){
+  var d=el("div","log ship");
+  var t=el("div","tasks");
+  t.appendChild(el("span",null,"出荷 — "+(x.buyer||"")));
+  t.appendChild(el("span","en","Shipment — "+(x.buyer||"")));
+  var pill=el("span","pill "+(x.synced?"sync":"local"),x.synced?"同期済 Synced":"未同期 Unsynced");
+  var s=el("div","sub"),ja=[],en=[];
+  ja.push("内容 "+(x.items||[]).map(function(it){return (it.lot?it.lot+" ":"")+it.name+" "+fmtKg(it.kg)+"kg";}).join("、"));
+  en.push("Items: "+(x.items||[]).map(function(it){return (it.lot||it.name)+" "+fmtKg(it.kg)+"kg";}).join(", "));
+  if(x.mgr)ja.push("責任者 "+x.mgr.split("/")[0].trim());
+  s.appendChild(el("span",null,ja.join(" / ")));
+  s.appendChild(el("span","en",en.join(" / ")));
+  var br=el("div");br.style.marginTop="7px";
+  br.style.display="flex";br.style.flexWrap="wrap";br.style.gap="6px";br.style.alignItems="center";
+  br.appendChild(el("span","qtybadge",fmtKg(x.qty||0)+" kg"));
+  if(x.no)br.appendChild(el("span","lot",x.no));
+  br.appendChild(el("span","tag "+(x.mark==="jas"?"applied":"unapplied"),
+    x.mark==="jas"?"有機JAS表示 JAS mark":"表示なし No label"));
+  s.appendChild(br);
+  d.appendChild(t);d.appendChild(pill);d.appendChild(s);
+  if(x.memo)d.appendChild(el("div","memo",x.memo));
+  return d;
+}
+function shipCsv(){
+  var head=["納品日 / Date","納品書番号 / Note no.","出荷先 / Shipped to","区分 / From",
+    "ロット / Lot","品名 / Item","数量kg / kg","有機表示 / Label",
+    "生産行程管理責任者 / Manager","メモ / Notes"];
+  var rows=[head];
+  store.ships.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(x){
+    (x.items||[]).forEach(function(it){
+      rows.push([x.date,x.no||"",x.buyer||"",(dict(SRCKIND,it.src)||{ja:it.src}).ja,
+        it.lot||"",it.name||"",fmtKg(it.kg),x.mark==="jas"?"有機JASマークあり":"表示なし",
+        (x.mgr||"").split("/")[0].trim(),x.memo||""]);
+    });
+  });
+  return "\ufeff"+rows.map(function(r){
+    return r.map(function(c){return '"'+String(c==null?"":c).replace(/"/g,'""')+'"';}).join(",");
+  }).join("\r\n");
+}
+
+/* ---- the delivery note (納品書) ----
+   Printed from a saved shipment. The JAS mark and the company seal are images
+   the user puts in once from the 台帳 tab; without them the note still prints,
+   just without the pictures. */
+var noteImgs={mark:null,seal:null};
+function loadNoteImgs(){
+  return Promise.all([idbGet("noteMark"),idbGet("noteSeal")]).then(function(v){
+    noteImgs.mark=v[0]||null;noteImgs.seal=v[1]||null;
+  }).catch(function(){});
+}
+function shipRows(x){
+  var rows=[],items=x.items||[];
+  var allLog=items.length&&items.every(function(it){return it.src==="log";});
+  if(allLog){
+    rows.push(["収穫日",items.map(function(it){return fmtJp(it.date);}).filter(uniqF).join("、")]);
+    rows.push(["収穫量",items.map(function(it){return fmtKg(it.kg)+"kg";}).join("、")]);
+    rows.push(["圃場名",items.map(function(it){return it.name.replace(/ の収穫$/,"");}).join("、"),true]);
+    rows.push(["圃場住所",items.map(function(it){return (fieldOf(it.fieldId).addr||"");}).filter(Boolean).filter(uniqF).join("、")]);
+  }else{
+    rows.push(["納品日",fmtJp(x.date)]);
+    rows.push(["品名",items.map(function(it){return it.name;}).filter(uniqF).join("、"),true]);
+    rows.push(["数量",items.map(function(it){return fmtKg(it.kg)+"kg";}).join("、")]);
+    rows.push(["ロット番号",items.map(function(it){return it.lot;}).filter(Boolean).join("、")]);
+  }
+  rows.push(["生産行程管理責任者",(x.mgr||"").split("/")[0].trim()]);
+  rows.push(["生産行程格付",x.mark==="jas"?("有機JAS格付済　"+items.map(function(it){return it.lot;}).filter(Boolean).join("、")):""]);
+  return rows;
+}
+function uniqF(v,i,a){return v&&a.indexOf(v)===i;}
+function fmtJp(ds){return ds?ds.replace(/-/g,"/"):"";}
+function printDeliveryNote(x){
+  loadNoteImgs().then(function(){
+    printDoc("納品書_"+(x.no||x.date),false,function(area){
+      var wrap=el("div","dn");
+      var top=el("div","dn-top");
+      top.appendChild(el("h1",null,"納品書"));
+      var no=el("div","dn-no");
+      var n1=el("div");n1.appendChild(el("b",null,"納品書番号"));n1.appendChild(document.createTextNode(x.no||""));
+      var n2=el("div");n2.appendChild(el("b",null,"納品日"));n2.appendChild(document.createTextNode(fmtJp(x.date)));
+      no.appendChild(n1);no.appendChild(n2);top.appendChild(no);
+      wrap.appendChild(top);
+
+      var party=el("div","dn-party");
+      party.appendChild(el("div","dn-to",(x.buyer||"")+"様"));
+      var us=el("div","dn-us");
+      if(noteImgs.mark){var im=document.createElement("img");im.className="mark";im.src=noteImgs.mark;us.appendChild(im);}
+      else{us.appendChild(el("div",null,"有機JAS"));}
+      us.appendChild(el("div",null,"HOAS"));
+      us.appendChild(el("div",null,APP_CERT));
+      us.appendChild(el("div","nm",APP_ORG));
+      us.appendChild(el("div",null,APP_ADDR));
+      if(noteImgs.seal){var sl=document.createElement("img");sl.className="seal";sl.src=noteImgs.seal;us.appendChild(sl);}
+      party.appendChild(us);
+      wrap.appendChild(party);
+
+      wrap.appendChild(el("p","dn-lead","以下の内容で、納品させていただきます。"));
+      var tb=document.createElement("table"),tb2=document.createElement("tbody");
+      shipRows(x).forEach(function(r){
+        var tr=document.createElement("tr");
+        var th=document.createElement("th");th.textContent=r[0];
+        var td=document.createElement("td");
+        if(r[2]){var b=document.createElement("b");b.textContent=r[1]||"";td.appendChild(b);}
+        else td.textContent=r[1]||"";
+        tr.appendChild(th);tr.appendChild(td);tb2.appendChild(tr);
+      });
+      tb.appendChild(tb2);wrap.appendChild(tb);
+      if(x.memo)wrap.appendChild(el("p","dn-lead","備考：" + x.memo));
+      wrap.appendChild(el("p","dn-foot","以上、何卒よろしくお願いいたします。"));
+      area.appendChild(wrap);
+    });
+  });
+}
+
+/* ---- 格付管理記録: the grading and shipping ledger for one application year ---- */
+function gradeLedger(year){
+  var gs=store.grades.filter(function(g){return inYear(g.date,year);});
+  var xs=store.ships.filter(function(x){return inYear(x.date,year);});
+  var by={};
+  function row(name){
+    if(!by[name])by[name]={name:name,graded:0,packs:0,seals:0,shipped:0};
+    return by[name];
+  }
+  gs.forEach(function(g){
+    if(g.result!=="pass")return;
+    var nm=(g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"（品目なし）";
+    var r=row(nm);r.graded+=(g.qty||0);r.packs+=(g.packs||0);
+    if(g.mark==="seal")r.seals+=(g.seals||0);
+  });
+  xs.forEach(function(x){
+    (x.items||[]).forEach(function(it){
+      if(it.src!=="grade")return;
+      var g=null;store.grades.forEach(function(q){if(q.id===it.id)g=q;});
+      var nm=g?((g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"（品目なし）"):"（不明）";
+      row(nm).shipped+=(parseFloat(it.kg)||0);
+    });
+  });
+  return {grades:gs,ships:xs,products:Object.keys(by).map(function(k){return by[k];})};
+}
+function exportGradeLedger(year){
+  try{
+    var d=gradeLedger(year),c,r,sheets=[];
+    /* 1. 格付実績（製品別） */
+    c={};
+    c.A1="格付管理記録　"+year+"年度（"+(year-1)+"年10月〜"+year+"年9月）";
+    c.A2="生産行程管理者名";c.B2=APP_ORG;c.D2="認定番号";c.E2=APP_CERT;
+    c.A4="品目";c.B4="格付数量(kg)";c.C4="袋数";c.D4="使用したシール(枚)";c.E4="出荷数量(kg)";c.F4="在庫(kg)";
+    r=5;
+    var tg=0,ts=0,tp=0,tl=0;
+    d.products.sort(function(a,b){return b.graded-a.graded;}).forEach(function(x){
+      c["A"+r]=x.name;c["B"+r]=Math.round(x.graded*100)/100;c["C"+r]=x.packs;
+      c["D"+r]=x.seals;c["E"+r]=Math.round(x.shipped*100)/100;
+      c["F"+r]=Math.round((x.graded-x.shipped)*100)/100;
+      tg+=x.graded;tp+=x.packs;tl+=x.seals;ts+=x.shipped;r++;
+    });
+    if(r===5)c.A5="（この年度の格付記録はありません）";
+    else{
+      c["A"+r]="合計";c["B"+r]=Math.round(tg*100)/100;c["C"+r]=tp;c["D"+r]=tl;
+      c["E"+r]=Math.round(ts*100)/100;c["F"+r]=Math.round((tg-ts)*100)/100;
+    }
+    sheets.push({name:"格付実績",cells:c,cols:[26,14,10,16,14,12]});
+    /* 2. 格付記録 */
+    c={};c.A1="格付記録　"+year+"年度";
+    c.A3="格付日";c.B3="格付ロット";c.C3="原料ロット";c.D3="品目";c.E3="内容量g";c.F3="袋数";
+    c.G3="格付数量kg";c.H3="JASマーク";c.I3="判定";c.J3="格付担当者";
+    r=4;
+    d.grades.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(g){
+      c["A"+r]=g.date;c["B"+r]=g.lot||"";c["C"+r]=g.sourceLot||"";
+      c["D"+r]=(g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・");
+      c["E"+r]=g.gram||"";c["F"+r]=g.packs||"";c["G"+r]=Math.round((g.qty||0)*100)/100;
+      c["H"+r]=g.mark==="seal"?("シール "+(g.seals||0)+"枚"):"印刷済み包材";
+      c["I"+r]=g.result==="pass"?"適合":"不適合";
+      c["J"+r]=(g.workers||[]).map(function(w){return w.split("/")[0].trim();}).join("、");
+      r++;
+    });
+    if(r===4)c.A4="（記録なし）";
+    sheets.push({name:"格付記録",cells:c,cols:[12,16,16,20,10,8,12,18,10,18]});
+    /* 3. 出荷記録 */
+    c={};c.A1="出荷記録　"+year+"年度";
+    c.A3="納品日";c.B3="納品書番号";c.C3="出荷先";c.D3="区分";c.E3="ロット";c.F3="品名";
+    c.G3="数量kg";c.H3="有機表示";c.I3="生産行程管理責任者";
+    r=4;
+    d.ships.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(x){
+      (x.items||[]).forEach(function(it){
+        c["A"+r]=x.date;c["B"+r]=x.no||"";c["C"+r]=x.buyer||"";
+        c["D"+r]=(dict(SRCKIND,it.src)||{ja:it.src}).ja;
+        c["E"+r]=it.lot||"";c["F"+r]=it.name||"";c["G"+r]=Math.round((it.kg||0)*100)/100;
+        c["H"+r]=x.mark==="jas"?"有機JASマークあり":"表示なし";
+        c["I"+r]=(x.mgr||"").split("/")[0].trim();
+        r++;
+      });
+    });
+    if(r===4)c.A4="（記録なし）";
+    sheets.push({name:"出荷記録",cells:c,cols:[12,16,22,16,16,22,10,18,18]});
+    /* 4. シール受払 */
+    c={};c.A1="JASマークシール受払　"+year+"年度";
+    var t=sealTotals();
+    c.A3="受入(枚)";c.B3=t.inn;c.A4="使用(枚)";c.B4=t.used;c.A5="汚損(枚)";c.B5=t.bad;c.A6="残(枚)";c.B6=t.bal;
+    c.A8="※受入・汚損は台帳タブのシール受払台帳から、使用は格付記録から集計しています。";
+    sheets.push({name:"シール受払",cells:c,cols:[18,12]});
+
+    var bytes=makeXlsx(sheets);
+    var blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="kakuduke-kanri-kiroku-"+year+".xlsx";a.style.display="none";
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
+    toast(MSG.exported);
+  }catch(e){toast(MSG.exportFail);}
 }
 
 /* ================= csv import =================
@@ -5492,7 +6045,8 @@ function shortLabel(kind,o){
 }
 function cardFor(item){
   return item.kind==="log"?logCard(item.o):item.kind==="proc"?procCard(item.o)
-        :item.kind==="clean"?cleanCard(item.o):gradeCard(item.o);
+        :item.kind==="clean"?cleanCard(item.o)
+        :item.kind==="ship"?shipCard(item.o):gradeCard(item.o);
 }
 function renderMonthView(){
   if(mvY===null){var t=today();mvY=+t.slice(0,4);mvM=+t.slice(5,7)-1;}
@@ -5539,10 +6093,6 @@ function renderMonthView(){
     }
     recs2.forEach(function(r){
       var c=cardFor(r),row=el("div","editrow");
-      if((r.o.edits||[]).length){
-        var last=r.o.edits[r.o.edits.length-1];
-        row.appendChild(el("span","tag","修正 "+r.o.edits.length+"回 · "+(last.by||"")+" "+fmtStamp(last.at)+" / Edited"));
-      }
       var eb=bi(el("button","btn ghost"),"直す","Edit");eb.type="button";
       eb.onclick=function(e){e.stopPropagation();openRecord(r.kind,r.o.id);editRecord(r.kind,r.o);};
       c.onclick=function(){openRecord(r.kind,r.o.id);};
@@ -5566,8 +6116,8 @@ function addOnDate(view,ds){
 /* ---------- editing a saved record from the calendar ----------
    The record is overwritten in place (same id, newer updatedAt, so sync carries it
    over). Each change keeps who, when and the previous content in record.edits. */
-var editing={log:null,proc:null,grade:null,clean:null};
-var VIEW_KIND={entry:"log",proc:"proc",grade:"grade",clean:"clean"};
+var editing={log:null,proc:null,grade:null,clean:null,ship:null};
+var VIEW_KIND={entry:"log",proc:"proc",grade:"grade",clean:"clean",ship:"ship"};
 function fmtStamp(t){
   var d=new Date(t||0);
   return (d.getMonth()+1)+"/"+d.getDate()+" "+p2(d.getHours())+":"+p2(d.getMinutes());
@@ -5598,6 +6148,13 @@ function editRecord(kind,o){
             seals:o.seals?String(o.seals):"",result:o.result||"pass"};
     document.getElementById("gMemo").value=o.memo||"";
     mountForm("grade");
+  }else if(kind==="ship"){
+    var its={};(o.items||[]).forEach(function(it){its[shipKey(it.src,it.id,it.sub)]=String(it.kg);});
+    sdraft={date:o.date,buyer:o.buyer||"",buyerOther:"",srcKind:(o.items&&o.items[0]&&o.items[0].src)||"grade",
+            items:its,mgr:o.mgr||"",mark:o.mark||"none",markTouched:true};
+    document.getElementById("sBuyerOther").value="";
+    document.getElementById("sMemo").value=o.memo||"";
+    mountForm("ship");
   }else{
     cdraft={date:o.date,factory:o.factory,equip:(o.equip||[]).slice(),equipOther:o.equipOther||"",
             prev:o.prev||"nonorganic",methods:(o.methods||[]).slice(),method:o.method||"",methodEdited:true,
@@ -5617,6 +6174,7 @@ function commitEdit(kind,list,rec){
   /* lot numbers are what later stages point at, so keep them unless what they encode changed */
   if(kind==="proc"&&old.lot&&old.stage===rec.stage&&old.organic===rec.organic&&old.date===rec.date)rec.lot=old.lot;
   if(kind==="grade"&&old.lot&&old.date===rec.date)rec.lot=old.lot;
+  if(kind==="ship"&&old.no&&old.date===rec.date)rec.no=old.no;
   var merged={};
   Object.keys(old).forEach(function(k){merged[k]=old[k];});
   Object.keys(rec).forEach(function(k){merged[k]=rec[k];});
@@ -5644,6 +6202,9 @@ function cancelEdit(){
   }else if(kind==="grade"){
     gdraft={date:t,workers:gdraft.workers.slice(),lot:"",checks:[],gram:gdraft.gram,packs:"",mark:gdraft.mark,seals:"",result:"pass"};
     document.getElementById("gMemo").value="";renderGrade();
+  }else if(kind==="ship"){
+    sdraft={date:t,buyer:sdraft.buyer,srcKind:sdraft.srcKind,items:{},mgr:sdraft.mgr,mark:"none",markTouched:false};
+    document.getElementById("sMemo").value="";document.getElementById("sBuyerOther").value="";renderShip();
   }else{
     cdraft={date:t,factory:cdraft.factory,equip:[],equipOther:"",prev:"nonorganic",
             methods:[],method:"",methodEdited:false,workers:cdraft.workers.slice(),result:"ok"};
@@ -5658,7 +6219,7 @@ function updateEditNote(){
   note.classList.toggle("hidden",!id);
   save.textContent="";
   if(id){
-    var d=kind==="log"?draft.date:kind==="proc"?pdraft.date:kind==="grade"?gdraft.date:cdraft.date;
+    var d=kind==="log"?draft.date:kind==="proc"?pdraft.date:kind==="grade"?gdraft.date:kind==="ship"?sdraft.date:cdraft.date;
     var t=document.getElementById("editNoteText");t.textContent="";
     bi(t,fmtDate(d||"").split(" · ")[0]+" の記録を直しています","Editing a saved record");
     bi(save,"直して保存","Save changes");
@@ -5673,8 +6234,8 @@ function backToDay(ds){
 }
 /* ---------- the record sheet: one record shown over the calendar, edited in place ---------- */
 var sheet={kind:null,id:null,card:null,home:null,next:null};
-var KIND_NAME={log:["栽培","Field work"],proc:["加工","Processing"],grade:["格付","Grading"],clean:["洗浄・切替","Cleaning"]};
-function listOf(kind){return kind==="log"?store.logs:kind==="proc"?store.procs:kind==="grade"?store.grades:store.cleans;}
+var KIND_NAME={log:["栽培","Field work"],proc:["加工","Processing"],grade:["格付","Grading"],clean:["洗浄・切替","Cleaning"],ship:["出荷","Shipment"]};
+function listOf(kind){return kind==="log"?store.logs:kind==="proc"?store.procs:kind==="grade"?store.grades:kind==="ship"?store.ships:store.cleans;}
 function findRec(kind,id){var l=listOf(kind);for(var i=0;i<l.length;i++){if(l[i].id===id)return l[i];}return null;}
 function openRecord(kind,id){
   sheet.kind=kind;sheet.id=id;
@@ -5691,13 +6252,7 @@ function renderSheet(){
   t.appendChild(el("span","en",nm[1]+(sheet.card?" — editing":"")+" · "+o.date));
   var box=document.getElementById("sheetRec");box.textContent="";
   var c=cardFor({kind:sheet.kind,o:o});
-  if((o.edits||[]).length){
-    var h=el("ul","hist");
-    o.edits.forEach(function(e,i){
-      h.appendChild(el("li",null,"修正 "+(i+1)+"回目 · "+(e.by||"—")+" · "+fmtStamp(e.at)+" / Edit "+(i+1)));
-    });
-    c.appendChild(h);
-  }
+  /* the edits stay on the record (and in the backup) but are not shown here */
   box.appendChild(c);
   if(!sheet.card){
     var row=el("div","editrow");
@@ -5705,7 +6260,13 @@ function renderSheet(){
     eb.onclick=function(){editRecord(sheet.kind,findRec(sheet.kind,sheet.id));};
     var db=bi(el("button","btn ghost danger"),"削除","Delete");db.type="button";
     db.onclick=function(){deleteRecord(sheet.kind,sheet.id);};
-    row.appendChild(db);row.appendChild(eb);box.appendChild(row);
+    row.appendChild(db);
+    if(sheet.kind==="ship"){
+      var nb=bi(el("button","btn"),"納品書を出す","Delivery note");nb.type="button";
+      nb.onclick=function(){printDeliveryNote(findRec("ship",sheet.id));};
+      row.appendChild(nb);
+    }
+    row.appendChild(eb);box.appendChild(row);
   }
 }
 /* borrow the entry form of that kind and show it under the record */
@@ -5719,6 +6280,7 @@ function mountForm(view){
   if(view==="entry"){renderEntryChips();updateLot();}
   else if(view==="proc")renderProc();
   else if(view==="grade")renderGrade();
+  else if(view==="ship")renderShip();
   else renderClean();
   updateEditNote();renderSheet();
 }
@@ -5743,10 +6305,20 @@ function leaveSheet(){
 /* deleting removes the record from every list and export; the server keeps it
    flagged as deleted (with who and when), so it can still be traced */
 function usedBy(kind,id){
-  if(kind!=="proc")return "";
-  var kids=store.procs.filter(function(p){return (p.parents||[]).indexOf(id)>-1;}).map(function(p){return p.lot;});
-  var gs=store.grades.filter(function(g){return g.procId===id;}).map(function(g){return g.lot;});
-  return kids.concat(gs).join("、");
+  var out=[];
+  if(kind==="proc"){
+    store.procs.forEach(function(p){if((p.parents||[]).indexOf(id)>-1)out.push(p.lot);});
+    store.grades.forEach(function(g){if(g.procId===id)out.push(g.lot);});
+  }
+  /* anything already shipped is named on a delivery note, so it stays */
+  if(kind==="log"||kind==="proc"||kind==="grade"){
+    store.ships.forEach(function(x){
+      (x.items||[]).forEach(function(it){
+        if(it.src===kind&&it.id===id&&out.indexOf("出荷 "+(x.no||x.date))<0)out.push("出荷 "+(x.no||x.date));
+      });
+    });
+  }
+  return out.filter(Boolean).join("、");
 }
 function deleteRecord(kind,id){
   var o=findRec(kind,id);if(!o)return;
@@ -6199,20 +6771,21 @@ function toast(m){
 var currentView="entry";
 function showView(v){
   currentView=v;
-  ["entry","proc","grade","clean","list","master","pdf","import"].forEach(function(k){
+  ["entry","proc","grade","ship","clean","list","master","pdf","import"].forEach(function(k){
     document.getElementById("view-"+k).classList.toggle("hidden",k!==v);
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
     t.setAttribute("aria-selected",t.dataset.view===v?"true":"false");
   });
   document.getElementById("savebar").classList.toggle("hidden",
-    v!=="entry"&&v!=="proc"&&v!=="grade"&&v!=="clean");
+    v!=="entry"&&v!=="proc"&&v!=="grade"&&v!=="clean"&&v!=="ship");
   document.getElementById("copyLast").classList.toggle("hidden",v!=="entry");
   if(v==="proc")renderProc();
   if(v==="grade")renderGrade();
   if(v==="clean")renderClean();
+  if(v==="ship")renderShip();
   if(v==="list")renderList();
-  if(v==="master"){renderMaster();renderPlan();renderAppCard();renderRegisters();renderBReg();tplStatus();tplStatus("b");}
+  if(v==="master"){renderMaster();renderPlan();renderAppCard();renderRegisters();renderBReg();renderBuyers();noteImgStatus();tplStatus();tplStatus("b");}
   if(v==="pdf")renderPdfView();
   updateEditNote();
   window.scrollTo(0,0);
@@ -6243,12 +6816,14 @@ monthCal("date",function(){return store.logs;});
 monthCal("pdate",function(){return store.procs;});
 monthCal("gdate",function(){return store.grades;});
 monthCal("cdate",function(){return store.cleans;});
+monthCal("sdate",function(){return store.ships;});
 document.getElementById("date").value=draft.date;
 document.getElementById("date").onchange=function(){draft.date=this.value;updateLot();};
 document.getElementById("save").onclick=function(){
   if(currentView==="proc")saveProc();
   else if(currentView==="grade")saveGrade();
   else if(currentView==="clean")saveClean();
+  else if(currentView==="ship")saveShip();
   else saveLog();
 };
 document.getElementById("gdate").onchange=function(){gdraft.date=this.value;renderGrade();};
@@ -6334,6 +6909,67 @@ document.getElementById("exportCsv").onclick=function(){
   saveCsv("sagyou-nisshi-field-log.csv",toCsv());
 };
 
+document.getElementById("exportShipCsv").onclick=function(){
+  if(!store.ships.length){toast(MSG.noLogs);return;}
+  saveCsv("shukka-kiroku-shipping-log.csv",shipCsv());
+};
+document.getElementById("sdate").onchange=function(){sdraft.date=this.value;renderShip();};
+document.getElementById("sLastNote").onclick=function(){
+  var x=null;
+  store.ships.forEach(function(q){if(q.id===lastShipId)x=q;});
+  if(!x)store.ships.slice().sort(function(a,b){return (a.updatedAt||0)-(b.updatedAt||0);}).forEach(function(q){x=q;});
+  if(!x){toast({ja:"出荷の記録がまだありません",en:"No shipment recorded yet"});return;}
+  printDeliveryNote(x);
+};
+document.getElementById("xLedger").onclick=function(){
+  var y=parseInt(document.getElementById("xYear").value,10);if(y)exportGradeLedger(y);
+};
+document.getElementById("buyerAdd").onclick=function(){
+  var a=document.getElementById("buyerJa"),b=document.getElementById("buyerEn");
+  var ja=a.value.trim();if(!ja)return;
+  store.buyers.push({ja:ja,en:b.value.trim()});
+  a.value="";b.value="";pushMasters();renderBuyers();renderShip();
+};
+function renderBuyers(){
+  var box=document.getElementById("buyerList");if(!box)return;
+  box.textContent="";
+  (store.buyers||[]).forEach(function(b,i){
+    var r=el("div","mrow"),nm=el("div","nm");
+    nm.appendChild(el("span","ja",b.ja||b.name||String(b)));
+    if(b.en)nm.appendChild(el("span","en",b.en));
+    r.appendChild(nm);
+    var x=el("button","x","×");x.type="button";
+    x.setAttribute("aria-label","削除 / Remove");
+    x.onclick=function(){
+      store.buyers.splice(i,1);pushMasters();renderBuyers();renderShip();
+    };
+    r.appendChild(x);box.appendChild(r);
+  });
+}
+function noteImgStatus(){
+  var h=document.getElementById("noteImgStatus");if(!h)return;
+  loadNoteImgs().then(function(){
+    h.textContent="";
+    h.appendChild(el("span",null,"JASマーク："+(noteImgs.mark?"入っています":"まだです")
+      +"　社印："+(noteImgs.seal?"入っています":"まだです")));
+    h.appendChild(el("span","en","JAS mark: "+(noteImgs.mark?"set":"not set")+" · Seal: "+(noteImgs.seal?"set":"not set")));
+  });
+}
+function readNoteImg(input,key){
+  var f=input.files&&input.files[0];if(!f)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    idbPut(key,fr.result).then(function(){
+      noteImgs[key==="noteMark"?"mark":"seal"]=fr.result;
+      noteImgStatus();
+      toast({ja:"画像を入れました",en:"Picture saved on this device"});
+    }).catch(function(){toast(MSG.exportFail);});
+  };
+  fr.readAsDataURL(f);
+  input.value="";
+}
+document.getElementById("noteMarkFile").onchange=function(){readNoteImg(this,"noteMark");};
+document.getElementById("noteSealFile").onchange=function(){readNoteImg(this,"noteSeal");};
 document.getElementById("exportCleanCsv").onclick=function(){
   if(!store.cleans.length){toast(MSG.noLogs);return;}
   saveCsv("senjou-kiroku-cleaning-log.csv",cleanCsv());

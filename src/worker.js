@@ -315,7 +315,7 @@ async function push(request, env, member) {
   const stmts = [];
   for (const r of records) {
     if (!r || typeof r.id !== "string" || !/^[A-Za-z0-9_-]{4,64}$/.test(r.id)) { skipped++; continue; }
-    if (!["log", "proc", "grade", "clean"].includes(r.kind)) { skipped++; continue; }
+    if (!["log", "proc", "grade", "clean", "ship"].includes(r.kind)) { skipped++; continue; }
     const updatedAt = Number(r.updatedAt) || 0;
     if (!updatedAt) { skipped++; continue; }
     const bodyText = JSON.stringify(r.body || {});
@@ -447,6 +447,13 @@ async function calendarFeed(env, token) {
       summary = `【格付】${teas} ${b.qty ? b.qty + "kg" : ""} ${b.result === "pass" ? "適合" : "不適合"}`.trim();
       desc.push(`原料ロット: ${b.sourceLot || ""} → 格付ロット: ${b.lot || ""}`);
       desc.push(`${b.gram || 0}g × ${b.packs || 0}袋、シール ${b.mark === "seal" ? (b.seals || 0) + "枚" : "印刷済み包材"}`);
+    } else if (r.kind === "ship") {
+      const items = (b.items || []).map((it) => `${it.lot ? it.lot + " " : ""}${it.name || ""} ${it.kg || 0}kg`).join("、");
+      summary = `【出荷】${b.buyer || ""} ${b.qty ? b.qty + "kg" : ""}`.trim();
+      if (items) desc.push(`内容: ${items}`);
+      if (b.no) desc.push(`納品書番号: ${b.no}`);
+      desc.push(`有機表示: ${b.mark === "jas" ? "有機JASマークあり" : "表示なし"}`);
+      if (b.mgr) desc.push(`生産行程管理責任者: ${String(b.mgr).split("/")[0].trim()}`);
     } else if (r.kind === "clean") {
       const eq = (b.equip || []).map((k) => L("equip", k)).concat(b.equipOther ? [b.equipOther] : []).join("・");
       summary = `【洗浄】${eq}${b.prev === "nonorganic" ? "（有機以外からの切替）" : ""}`.trim();
