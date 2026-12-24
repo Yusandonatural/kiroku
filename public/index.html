@@ -3668,19 +3668,49 @@ function shipRows(x){
   var rows=[],items=x.items||[];
   var allLog=items.length&&items.every(function(it){return it.src==="log";});
   if(allLog){
+    /* 食品表示基準: the item name and where it was grown, as the inspector asked */
+    rows.push(["品目名",items.map(function(it){return isApplied(fieldOf(it.fieldId||it.sub))?"有機栽培生茶葉":"生茶葉";}).filter(uniqF).join("、"),true]);
     rows.push(["収穫日",items.map(function(it){return fmtJp(it.date);}).filter(uniqF).join("、")]);
     rows.push(["収穫量",items.map(function(it){return fmtKg(it.kg)+"kg";}).join("、")]);
     rows.push(["圃場名",items.map(function(it){return it.name.replace(/ の収穫$/,"");}).join("、"),true]);
     rows.push(["圃場住所",items.map(function(it){return (fieldOf(it.fieldId).addr||"");}).filter(Boolean).filter(uniqF).join("、")]);
+    rows.push(["原産地",shipOrigin(items)]);
   }else{
     rows.push(["納品日",fmtJp(x.date)]);
     rows.push(["品名",items.map(function(it){return it.name;}).filter(uniqF).join("、"),true]);
     rows.push(["数量",items.map(function(it){return fmtKg(it.kg)+"kg";}).join("、")]);
     rows.push(["ロット番号",items.map(function(it){return it.lot;}).filter(Boolean).join("、")]);
+    var org=shipOrigin(items);if(org)rows.push(["原産地",org]);
   }
   rows.push(["生産行程管理責任者",(x.mgr||"").split("/")[0].trim()]);
   rows.push(["生産行程格付",x.mark==="jas"?("有機JAS格付済　"+items.map(function(it){return it.lot;}).filter(Boolean).join("、")):""]);
   return rows;
+}
+/* the fields a shipped item came from: the harvest's own field, or for tea
+   and graded product the fields of its processing chain */
+function itemFields(it){
+  if(it.src==="log")return [it.fieldId||it.sub].filter(Boolean);
+  if(it.src==="proc"){var p=procById(it.id);return p?procFields(p):[];}
+  if(it.src==="grade"){
+    var g=null;store.grades.forEach(function(x){if(x.id===it.id)g=x;});
+    var q=g&&g.procId?procById(g.procId):null;return q?procFields(q):[];
+  }
+  return [];
+}
+/* 「奈良県奈良市上深川町1369」→「奈良県奈良市上深川町産」: the prefecture, the
+   city or county and the town, without the lot number */
+function originOf(addr){
+  var a=String(addr||"").replace(/\s/g,"").replace(/[0-9０-９].*$/,"");
+  var m=a.match(/^(.{2,3}?[都道府県])?(.+?(?:市|郡.+?[町村]|[町村]))(.*?[町村])?/);
+  if(!m)return a?a+"産":"";
+  return (m[1]||"")+m[2]+(m[3]&&/市$/.test(m[2])?m[3]:"")+"産";
+}
+function shipOrigin(items){
+  var out=[];
+  items.forEach(function(it){itemFields(it).forEach(function(fid){
+    var o=originOf(fieldOf(fid).addr);if(o&&out.indexOf(o)<0)out.push(o);
+  });});
+  return out.join("、");
 }
 function uniqF(v,i,a){return v&&a.indexOf(v)===i;}
 function fmtJp(ds){return ds?ds.replace(/-/g,"/"):"";}
@@ -6017,7 +6047,10 @@ var mvY=null,mvM=null,mvSel=null;
 function inFields(kind,o,fids){
   if(!fids||!fids.length)return true;
   if(kind==="clean")return false;
-  var ids=kind==="proc"?procFields(o):(o.fieldIds||[]);
+  /* a grade belongs to the fields its processing lot came from */
+  var ids=kind==="proc"?procFields(o)
+    :kind==="grade"?(function(){var q=o.procId?procById(o.procId):null;return q?procFields(q):[];})()
+    :(o.fieldIds||[]);
   return ids.some(function(id){return fids.indexOf(id)>-1;});
 }
 function recordsOn(date,fids){
