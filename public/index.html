@@ -874,12 +874,17 @@ p.secsub .en{display:block;color:var(--faint)}
 
       <div class="field">
         <span class="lb"><span class="ja">小分けの荷姿</span><span class="en">Pack size</span></span>
-        <div class="qrow">
+        <div class="qrow hidden" id="gLeafRow">
+          <span class="nm"><span class="ja">格付する生葉の量</span><span class="en">Fresh leaf graded</span></span>
+          <input type="number" id="gLeafKg" inputmode="decimal" min="0" step="0.1" placeholder="0.0">
+          <span class="u">kg</span>
+        </div>
+        <div class="qrow gpack">
           <span class="nm"><span class="ja">内容量</span><span class="en">Weight per pack</span></span>
           <input type="number" id="gGram" inputmode="decimal" min="0" step="1" placeholder="100">
           <span class="u">g</span>
         </div>
-        <div class="qrow">
+        <div class="qrow gpack">
           <span class="nm"><span class="ja">袋数</span><span class="en">Number of packs</span></span>
           <input type="number" id="gPacks" inputmode="numeric" min="0" step="1" placeholder="0">
           <span class="u">袋 packs</span>
@@ -2920,7 +2925,57 @@ var MARK_MODE=[
   {k:"seal",   ja:"シールを貼る",      en:"Apply a seal"},
   {k:"printed",ja:"マーク印刷済み包材",en:"Pre-printed packaging"}
 ];
-var gdraft={date:"",workers:[],lot:"",checks:[],gram:"",packs:"",mark:"seal",seals:"",result:"pass"};
+/* fresh leaf graded under the 農産物 certification carries no seal: the
+   grading shows on the delivery note instead */
+var LEAF_MARK={k:"doc",ja:"納品書に格付を表示",en:"Shown on the delivery note"};
+var gdraft={date:"",workers:[],lot:"",checks:[],gram:"",packs:"",kg:"",mark:"seal",seals:"",result:"pass"};
+
+/* ---- fresh leaf graded at harvest (農産物の格付) ----
+   A harvest of an applied field can be graded as it is, without processing.
+   gdraft.lot then holds "L|<log id>|<field id>" instead of a processing id. */
+function leafKey(logId,fid){return "L|"+logId+"|"+fid;}
+function isLeafKey(k){return /^L\|/.test(k||"");}
+function logOf(id){for(var i=0;i<store.logs.length;i++){if(store.logs[i].id===id)return store.logs[i];}return null;}
+function gradedLeaf(logId,fid){
+  var t=0;
+  store.grades.forEach(function(g){
+    if(g.logId===logId&&g.fieldId===fid&&g.result==="pass"&&g.id!==editing.grade)t+=(g.qty||0);
+  });
+  return t;
+}
+function leafOf(key){
+  var p=String(key||"").split("|"),l=logOf(p[1]);if(!l)return null;
+  var fid=p[2],kg=parseFloat((l.qtyByField||{})[fid])||0,f=fieldOf(fid);
+  return {key:key,log:l,logId:l.id,fieldId:fid,date:l.date,lot:(l.lots||{})[fid]||"",kg:kg,
+    rest:kg-gradedLeaf(l.id,fid)-shippedQty(shipKey("log",l.id,fid)),ja:f.ja+" の生葉",organic:isApplied(f)};
+}
+function gradableLeaves(){
+  var out=[];
+  store.logs.forEach(function(l){
+    Object.keys(l.qtyByField||{}).forEach(function(fid){
+      var x=leafOf(leafKey(l.id,fid));
+      /* a field withdrawn since may still have been certified at harvest, so
+         every field is offered; the hint warns when it is not applied now */
+      if(x&&x.kg>0&&(x.rest>0.0001||gdraft.lot===x.key))out.push(x);
+    });
+  });
+  return out.sort(function(a,b){return a.date<b.date?1:-1;});
+}
+/* what a grade record graded, in words */
+function gradeName(g){
+  if(g&&g.logId)return "生葉（"+(g.fieldIds||[g.fieldId]).map(function(id){return fieldOf(id).ja;}).join("、")+"）";
+  return ((g&&g.teas)||[]).map(function(k){return teaOf(k).ja;}).join("・")||"（品目なし）";
+}
+function gradeNameEn(g){
+  if(g&&g.logId)return "Fresh leaf ("+(g.fieldIds||[g.fieldId]).map(function(id){return fieldOf(id).en||fieldOf(id).ja;}).join(", ")+")";
+  return ((g&&g.teas)||[]).map(function(k){return teaOf(k).en;}).join(" · ");
+}
+function gradeQtyText(g){
+  return g.logId?"生葉 "+fmtKg(g.qty)+" kg":g.gram+"g × "+g.packs+"袋 = "+fmtKg(g.qty)+" kg";
+}
+function gradeMarkText(g){
+  return g.mark==="seal"?"シール "+(g.seals||0)+"枚":g.mark==="doc"?"納品書に表示":"印刷済み包材";
+}
 
 /* finished lots that may be graded: organic, and with weight left */
 function gradableLots(){
@@ -2937,6 +2992,7 @@ function gradedFrom(procId){
 }
 function remainingOf(p){return (parseFloat(p.out)||0)-gradedFrom(p.id);}
 function gradeQty(){
+  if(isLeafKey(gdraft.lot)){var k=parseFloat(gdraft.kg);return isNaN(k)?0:k;}
   var g=parseFloat(gdraft.gram),n=parseFloat(gdraft.packs);
   if(isNaN(g)||isNaN(n))return 0;
   return g*n/1000;
@@ -2972,7 +3028,8 @@ function renderGrade(){
 
   var lc=document.getElementById("gLotChips");lc.textContent="";
   var lots=gradableLots();
-  if(!lots.length){
+  var leaves=gradableLeaves();
+  if(!lots.length&&!leaves.length){
     var e=el("p","qempty");
     e.appendChild(el("span",null,"格付できるロットがありません。先に「加工」で有機のお茶を記録してください。"));
     e.appendChild(el("span","en","Nothing to grade yet — record a batch of organic tea under Processing first."));
@@ -2982,11 +3039,31 @@ function renderGrade(){
     var label=q.lot+"　残り"+fmtKg(remainingOf(q))+"kg";
     var sub=q.teas.map(function(k){return teaOf(k).ja;}).join("・")+" · "+factoryOf(q.factory).ja+" · "+q.date;
     lc.appendChild(chipEl(label,sub,gdraft.lot===q.id,function(){
+      if(isLeafKey(gdraft.lot))gdraft.mark="seal";
       gdraft.lot=(gdraft.lot===q.id?"":q.id);renderGrade();
     }));
   });
+  if(leaves.length){
+    var lh0=el("p","hint");lh0.style.width="100%";lh0.style.margin="8px 0 2px";
+    lh0.appendChild(el("span",null,"収穫した生葉（農産物の格付）"));
+    lh0.appendChild(el("span","en","Fresh leaf as harvested (graded as produce)"));
+    lc.appendChild(lh0);
+  }
+  leaves.forEach(function(x){
+    var label=(x.lot?x.lot+"　":"")+x.ja+"　残り"+fmtKg(x.rest)+"kg";
+    lc.appendChild(chipEl(label,"収穫 "+x.date,gdraft.lot===x.key,function(){pickLeaf(x.key);}));
+  });
   var lh=document.getElementById("gLotHint");lh.textContent="";
-  var sel=gdraft.lot?procById(gdraft.lot):null;
+  var leaf=isLeafKey(gdraft.lot)?leafOf(gdraft.lot):null;
+  var sel=gdraft.lot&&!leaf?procById(gdraft.lot):null;
+  if(leaf){
+    lh.appendChild(el("span",null,"圃場:"+fieldOf(leaf.fieldId).ja+"　/　収穫日:"+leaf.date+"　/　収穫量:"+fmtKg(leaf.kg)+"kg"));
+    lh.appendChild(el("span","en","Field "+(fieldOf(leaf.fieldId).en||fieldOf(leaf.fieldId).ja)+" · harvested "+leaf.date));
+    if(!leaf.organic){
+      var lw0=el("span",null,"この圃場はいま申請圃場になっていません。収穫した時に認証圃場だったか確かめてから格付してください。");
+      lw0.style.color="var(--warn)";lw0.style.fontWeight="700";lh.appendChild(lw0);
+    }
+  }
   if(sel){
     var fl=procFields(sel).map(function(id){return fieldOf(id).ja;}).join("、");
     lh.appendChild(el("span",null,"原料の茶畑:"+fl+"　/　工場:"+factoryOf(sel.factory).ja));
@@ -2994,7 +3071,7 @@ function renderGrade(){
   }
 
   var cw=document.getElementById("gChecks");cw.textContent="";
-  GRADE_CHECKS.forEach(function(c){
+  gradeChecksFor().forEach(function(c){
     var lab=el("label","check");
     var inp=document.createElement("input");inp.type="checkbox";
     inp.checked=gdraft.checks.indexOf(c.k)>-1;
@@ -3008,9 +3085,13 @@ function renderGrade(){
 
   document.getElementById("gGram").value=gdraft.gram;
   document.getElementById("gPacks").value=gdraft.packs;
+  document.getElementById("gLeafKg").value=gdraft.kg;
+  document.getElementById("gLeafRow").classList.toggle("hidden",!leaf);
+  Array.prototype.forEach.call(document.querySelectorAll("#view-grade .gpack, #sheetForm .gpack"),function(r){r.classList.toggle("hidden",!!leaf);});
 
   var mc=document.getElementById("gMarkChips");mc.textContent="";
-  MARK_MODE.forEach(function(m){
+  if(leaf)gdraft.mark="doc";else if(gdraft.mark==="doc")gdraft.mark="seal";
+  (leaf?[LEAF_MARK]:MARK_MODE).forEach(function(m){
     mc.appendChild(chipEl(m.ja,m.en,gdraft.mark===m.k,function(){
       gdraft.mark=m.k;renderGrade();
     }));
@@ -3037,7 +3118,12 @@ function renderGradeTotals(){
   qv.appendChild(el("span","u","kg"));
 
   var qh=document.getElementById("gQtyHint");qh.textContent="";
-  var sel=gdraft.lot?procById(gdraft.lot):null;
+  var leaf=isLeafKey(gdraft.lot)?leafOf(gdraft.lot):null;
+  if(leaf&&qty>leaf.rest+0.0001){
+    var lw=el("span",null,"この収穫の残り("+fmtKg(leaf.rest)+"kg)を超えています。");
+    lw.style.color="var(--warn)";lw.style.fontWeight="700";qh.appendChild(lw);
+  }
+  var sel=gdraft.lot&&!leaf?procById(gdraft.lot):null;
   if(sel&&qty>remainingOf(sel)+0.0001){
     var w=el("span",null,"このロットの残り("+fmtKg(remainingOf(sel))+"kg)を超えています。");
     w.style.color="var(--warn)";w.style.fontWeight="700";
@@ -3064,6 +3150,9 @@ function renderGradeTotals(){
       sh.appendChild(el("span",null,"現在の残数 "+t.bal+"枚"));
       sh.appendChild(el("span","en",t.bal+" seals on hand"));
     }
+  }else if(gdraft.mark==="doc"){
+    sh.appendChild(el("span",null,"納品書に「有機JAS格付済」と格付ロットが出ます。シールの受払には計上されません。"));
+    sh.appendChild(el("span","en","The delivery note shows it as graded, with the lot. Nothing is drawn from the seal ledger."));
   }else{
     sh.appendChild(el("span",null,"マーク印刷済み包材のため、シールの受払には計上されません。"));
     sh.appendChild(el("span","en","Pre-printed packaging, so nothing is drawn from the seal ledger."));
@@ -3087,27 +3176,30 @@ function saveGrade(){
   if(!gdraft.workers.length){toast(MSG.needOfficer);return;}
   var qty=gradeQty();
   if(qty<=0){toast(MSG.needPacks);return;}
-  if(gdraft.result==="pass"&&gdraft.checks.length<GRADE_CHECKS.length){
+  var need=gradeChecksFor();
+  if(gdraft.result==="pass"&&need.some(function(c){return gdraft.checks.indexOf(c.k)<0;})){
     toast(MSG.needChecks);return;
   }
   busy=true;
   var date=gdraft.date||today();
-  var sel=procById(gdraft.lot);
+  var leaf=isLeafKey(gdraft.lot)?leafOf(gdraft.lot):null;
+  var sel=leaf?null:procById(gdraft.lot);
   var rec={
-    id:uid(),kind:"grade",date:date,procId:gdraft.lot,sourceLot:sel?sel.lot:"",
+    id:uid(),kind:"grade",date:date,procId:leaf?"":gdraft.lot,sourceLot:leaf?leaf.lot:sel?sel.lot:"",
     workers:gdraft.workers.slice(),checks:gdraft.checks.slice(),
     gram:parseFloat(gdraft.gram)||0,packs:parseFloat(gdraft.packs)||0,qty:qty,
     mark:gdraft.mark,seals:gdraft.mark==="seal"?(parseFloat(gdraft.seals)||0):0,
-    teas:sel?sel.teas.slice():[],fieldIds:sel?procFields(sel):[],
+    teas:sel?sel.teas.slice():[],fieldIds:leaf?[leaf.fieldId]:sel?procFields(sel):[],
     result:gdraft.result,lot:gradeLotFor(date,nextGradeSeq(date)),
     memo:document.getElementById("gMemo").value,
     updatedAt:Date.now(),synced:false
   };
+  if(leaf){rec.logId=leaf.logId;rec.fieldId=leaf.fieldId;rec.gram=0;rec.packs=0;rec.seals=0;rec.mark="doc";}
   var edited=commitEdit("grade",store.grades,rec);
   persist();pushGrades();setStatus();renderList();renderMaster();
   var wasOnline=online();
   gdraft={date:date,workers:rec.workers.slice(),lot:"",checks:[],gram:rec.gram||"",
-          packs:"",mark:rec.mark,seals:"",result:"pass"};
+          packs:"",kg:"",mark:leaf?"seal":rec.mark,seals:"",result:"pass"};
   document.getElementById("gMemo").value="";
   renderGrade();
   toast(edited?MSG.edited:wasOnline?MSG.saved:MSG.savedLocal);
@@ -3115,6 +3207,16 @@ function saveGrade(){
   if(edited)backToDay(rec.date);
 }
 
+/* the checks that apply: fresh leaf has no processing record to check */
+function gradeChecksFor(){
+  return isLeafKey(gdraft.lot)?GRADE_CHECKS.filter(function(c){return c.k!=="proc";}):GRADE_CHECKS;
+}
+function pickLeaf(key){
+  if(gdraft.lot===key){gdraft.lot="";gdraft.kg="";renderGrade();return;}
+  var x=leafOf(key);if(!x)return;
+  gdraft.lot=key;gdraft.kg=String(Math.round(Math.max(x.rest,0)*10)/10);gdraft.mark="doc";
+  renderGrade();
+}
 function pushGrades(){
   store.sealsDirty=true;persist();scheduleSync();
 }
@@ -3122,8 +3224,8 @@ function pushGrades(){
 function gradeCard(g){
   var c=el("div","log grade");
   var t=el("div","tasks");
-  t.appendChild(el("span",null,"格付 — "+g.teas.map(function(k){return teaOf(k).ja;}).join("・")));
-  t.appendChild(el("span","en","Grading — "+g.teas.map(function(k){return teaOf(k).en;}).join(" · ")));
+  t.appendChild(el("span",null,"格付 — "+gradeName(g)));
+  t.appendChild(el("span","en","Grading — "+gradeNameEn(g)));
   var pill=el("span","pill "+(g.synced?"sync":"local"),g.synced?"同期済 Synced":"未同期 Unsynced");
   var s=el("div","sub");
   var ja=[],en=[];
@@ -3138,12 +3240,11 @@ function gradeCard(g){
   s.appendChild(el("span","en",en.join(" / ")));
   var br=el("div");br.style.marginTop="7px";
   br.style.display="flex";br.style.flexWrap="wrap";br.style.gap="6px";br.style.alignItems="center";
-  var q=el("span","qtybadge",g.gram+"g × "+g.packs+"袋 = "+fmtKg(g.qty)+" kg");
+  var q=el("span","qtybadge",gradeQtyText(g));
   var lot=el("span","lot",g.lot);
   if(g.result!=="pass"){q.classList.add("un");lot.classList.add("un");}
   br.appendChild(q);br.appendChild(lot);
-  if(g.mark==="seal")br.appendChild(el("span","yield","シール "+g.seals+"枚"));
-  else br.appendChild(el("span","yield","印刷済み包材"));
+  br.appendChild(el("span","yield",gradeMarkText(g)));
   br.appendChild(el("span","tag "+(g.result==="pass"?"applied":"unapplied"),
     g.result==="pass"?"適合 Conforms":"不適合 Does not conform"));
   s.appendChild(br);
@@ -3412,7 +3513,7 @@ function shipSources(kind){
         var kg=parseFloat(q[fid]);if(isNaN(kg)||kg<=0)return;
         var f=fieldOf(fid),key=shipKey("log",l.id,fid);
         out.push({src:"log",id:l.id,sub:fid,date:l.date,lot:(l.lots||{})[fid]||"",
-          ja:f.ja+" の収穫",en:(f.en||f.ja)+" harvest",kg:kg,rest:kg-shippedQty(key),
+          ja:f.ja+" の収穫",en:(f.en||f.ja)+" harvest",kg:kg,rest:kg-shippedQty(key)-gradedLeaf(l.id,fid),
           organic:isApplied(f)?"organic":"nonorganic",fieldId:fid});
       });
     });
@@ -3431,9 +3532,9 @@ function shipSources(kind){
       var kg=parseFloat(g.qty)||0;if(kg<=0)return;
       var key=shipKey("grade",g.id);
       out.push({src:"grade",id:g.id,date:g.date,lot:g.lot||"",
-        ja:((g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"格付品"),
-        en:((g.teas||[]).map(function(k){return teaOf(k).en;}).join(" · ")||"Graded"),
-        kg:kg,rest:kg-shippedQty(key),organic:"organic"});
+        ja:g.logId?gradeName(g):((g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"格付品"),
+        en:g.logId?gradeNameEn(g):((g.teas||[]).map(function(k){return teaOf(k).en;}).join(" · ")||"Graded"),
+        kg:kg,rest:kg-shippedQty(key),organic:"organic",fieldId:g.logId?g.fieldId:""});
     });
   }
   return out.sort(function(a,b){return a.date<b.date?1:-1;});
@@ -3551,6 +3652,9 @@ function renderShip(){
   }else if(!allGraded){
     mh.appendChild(el("span",null,"格付していないものは有機JASマークを貼れません。生葉や荒茶を委託先に送るときはこのままで結構です。"));
     mh.appendChild(el("span","en","Only graded product may carry the JAS mark; leaf or aracha sent out for processing does not."));
+  }else if(Object.keys(sdraft.items).every(function(key){var g=findRec("grade",key.split(":")[1]);return g&&g.logId;})){
+    mh.appendChild(el("span",null,"格付済みの生葉です。納品書に「有機JAS格付済」と格付ロットが出ます。"));
+    mh.appendChild(el("span","en","Graded fresh leaf: the delivery note shows it as graded, with the lot."));
   }else{
     mh.appendChild(el("span",null,"格付済みの製品だけです。有機JASマークを貼って出せます。"));
     mh.appendChild(el("span","en","Graded product only — it may go out with the JAS mark."));
@@ -3605,6 +3709,7 @@ function saveShip(){
   persist();scheduleSync();setStatus();renderList();
   var wasOnline=online();
   lastShipId=rec.id;
+  if(printAfterShip&&!edited){printAfterShip=false;printDeliveryNote(rec);}
   sdraft={date:date,buyer:sdraft.buyer,srcKind:sdraft.srcKind,items:{},mgr:rec.mgr,mark:"none",markTouched:false};
   document.getElementById("sMemo").value="";
   document.getElementById("sBuyerOther").value="";
@@ -3666,13 +3771,21 @@ function loadNoteImgs(){
 }
 function shipRows(x){
   var rows=[],items=x.items||[];
-  var allLog=items.length&&items.every(function(it){return it.src==="log";});
+  /* fresh leaf: a harvest, or a harvest graded as it was */
+  var leaf=items.map(function(it){
+    if(it.src==="log")return {fid:it.fieldId||it.sub,date:it.date,kg:it.kg};
+    if(it.src!=="grade")return null;
+    var g=findRec("grade",it.id);if(!g||!g.logId)return null;
+    var l=logOf(g.logId);return {fid:g.fieldId,date:l?l.date:it.date,kg:it.kg};
+  });
+  var allLog=items.length&&leaf.every(Boolean);
   if(allLog){
+    items=items.map(function(it,i){var o={};for(var k in it)o[k]=it[k];o.fieldId=leaf[i].fid;o.date=leaf[i].date;return o;});
     /* 食品表示基準: the item name and where it was grown, as the inspector asked */
     rows.push(["品目名",items.map(function(it){return isApplied(fieldOf(it.fieldId||it.sub))?"有機栽培生茶葉":"生茶葉";}).filter(uniqF).join("、"),true]);
     rows.push(["収穫日",items.map(function(it){return fmtJp(it.date);}).filter(uniqF).join("、")]);
     rows.push(["収穫量",items.map(function(it){return fmtKg(it.kg)+"kg";}).join("、")]);
-    rows.push(["圃場名",items.map(function(it){return it.name.replace(/ の収穫$/,"");}).join("、"),true]);
+    rows.push(["圃場名",items.map(function(it){return fieldOf(it.fieldId).ja;}).filter(uniqF).join("、"),true]);
     rows.push(["圃場住所",items.map(function(it){return (fieldOf(it.fieldId).addr||"");}).filter(Boolean).filter(uniqF).join("、")]);
     rows.push(["原産地",shipOrigin(items)]);
   }else{
@@ -3693,6 +3806,7 @@ function itemFields(it){
   if(it.src==="proc"){var p=procById(it.id);return p?procFields(p):[];}
   if(it.src==="grade"){
     var g=null;store.grades.forEach(function(x){if(x.id===it.id)g=x;});
+    if(g&&g.logId)return (g.fieldIds||[g.fieldId]).slice();
     var q=g&&g.procId?procById(g.procId):null;return q?procFields(q):[];
   }
   return [];
@@ -3768,7 +3882,7 @@ function gradeLedger(year){
   }
   gs.forEach(function(g){
     if(g.result!=="pass")return;
-    var nm=(g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"（品目なし）";
+    var nm=gradeName(g);
     var r=row(nm);r.graded+=(g.qty||0);r.packs+=(g.packs||0);
     if(g.mark==="seal")r.seals+=(g.seals||0);
   });
@@ -3776,7 +3890,7 @@ function gradeLedger(year){
     (x.items||[]).forEach(function(it){
       if(it.src!=="grade")return;
       var g=null;store.grades.forEach(function(q){if(q.id===it.id)g=q;});
-      var nm=g?((g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・")||"（品目なし）"):"（不明）";
+      var nm=g?gradeName(g):"（不明）";
       row(nm).shipped+=(parseFloat(it.kg)||0);
     });
   });
@@ -6049,7 +6163,7 @@ function inFields(kind,o,fids){
   if(kind==="clean")return false;
   /* a grade belongs to the fields its processing lot came from */
   var ids=kind==="proc"?procFields(o)
-    :kind==="grade"?(function(){var q=o.procId?procById(o.procId):null;return q?procFields(q):[];})()
+    :kind==="grade"?(o.logId?(o.fieldIds||[o.fieldId]):(function(){var q=o.procId?procById(o.procId):null;return q?procFields(q):[];})())
     :(o.fieldIds||[]);
   return ids.some(function(id){return fids.indexOf(id)>-1;});
 }
@@ -6176,7 +6290,8 @@ function editRecord(kind,o){
     document.getElementById("pMemo").value=o.memo||"";
     mountForm("proc");
   }else if(kind==="grade"){
-    gdraft={date:o.date,workers:(o.workers||[]).slice(),lot:o.procId||"",checks:(o.checks||[]).slice(),
+    gdraft={date:o.date,workers:(o.workers||[]).slice(),lot:o.logId?leafKey(o.logId,o.fieldId):(o.procId||""),
+            kg:o.logId?String(o.qty||""):"",checks:(o.checks||[]).slice(),
             gram:o.gram?String(o.gram):"",packs:o.packs?String(o.packs):"",mark:o.mark||"seal",
             seals:o.seals?String(o.seals):"",result:o.result||"pass"};
     document.getElementById("gMemo").value=o.memo||"";
@@ -6299,8 +6414,65 @@ function renderSheet(){
       nb.onclick=function(){printDeliveryNote(findRec("ship",sheet.id));};
       row.appendChild(nb);
     }
+    if(sheet.kind==="log")harvestActions(o,row);
     row.appendChild(eb);box.appendChild(row);
   }
+}
+/* a harvest opened from the 記録 tab: grade the leaf as it is, or print its
+   delivery note (from the shipment that already carries it, or by starting
+   one with this harvest filled in, which prints as soon as it is saved) */
+function harvestFids(l){
+  return Object.keys(l.qtyByField||{}).filter(function(fid){return (parseFloat(l.qtyByField[fid])||0)>0;});
+}
+function shipsOfLog(l){
+  var gids=store.grades.filter(function(g){return g.logId===l.id;}).map(function(g){return g.id;});
+  return store.ships.filter(function(x){
+    return (x.items||[]).some(function(it){return (it.src==="log"&&it.id===l.id)||(it.src==="grade"&&gids.indexOf(it.id)>-1);});
+  }).sort(function(a,b){return a.date<b.date?1:-1;});
+}
+function harvestActions(l,row){
+  var fids=harvestFids(l);if(!fids.length)return;
+  fids.forEach(function(fid){
+    var x=leafOf(leafKey(l.id,fid));
+    if(!x||x.rest<=0.0001)return;
+    var gb=bi(el("button","btn"),"生葉を格付する"+(fids.length>1?"（"+fieldOf(fid).ja+"）":""),
+      "Grade the leaf"+(fids.length>1?" ("+(fieldOf(fid).en||fieldOf(fid).ja)+")":""));
+    gb.type="button";gb.onclick=function(){gradeFromLog(l,fid);};
+    row.appendChild(gb);
+  });
+  var nb=bi(el("button","btn"),"納品書を出す","Delivery note");nb.type="button";
+  nb.onclick=function(){
+    var xs=shipsOfLog(l);
+    if(xs.length){printDeliveryNote(xs[0]);return;}
+    shipFromLog(l);
+  };
+  row.appendChild(nb);
+}
+function gradeFromLog(l,fid){
+  closeSheet();
+  gdraft={date:l.date,workers:[],lot:"",checks:[],gram:"",packs:"",kg:"",mark:"doc",seals:"",result:"pass"};
+  document.getElementById("gMemo").value="";
+  showView("grade");pickLeaf(leafKey(l.id,fid));
+  window.scrollTo(0,0);
+}
+var printAfterShip=false;
+function shipFromLog(l){
+  closeSheet();
+  var items={},kind="log";
+  store.grades.forEach(function(g){
+    if(g.logId!==l.id||g.result!=="pass")return;
+    var it=srcById("grade",g.id);
+    if(it&&it.rest>0.0001){items[shipKey("grade",g.id)]=String(Math.round(it.rest*10)/10);kind="grade";}
+  });
+  if(kind==="log")harvestFids(l).forEach(function(fid){
+    var it=srcById("log",l.id,fid);
+    if(it&&it.rest>0.0001)items[shipKey("log",l.id,fid)]=String(Math.round(it.rest*10)/10);
+  });
+  sdraft={date:l.date,buyer:"",srcKind:kind,items:items,mgr:"",mark:"none",markTouched:false};
+  document.getElementById("sMemo").value="";
+  printAfterShip=true;
+  showView("ship");window.scrollTo(0,0);
+  toast({ja:"出荷先を選んで保存すると、そのまま納品書が出ます",en:"Pick who it went to and save — the delivery note prints right away"});
 }
 /* borrow the entry form of that kind and show it under the record */
 function mountForm(view){
@@ -6546,9 +6718,8 @@ function procRow(p){
     p.organic==="organic"?"有機":"有機でない",wNames(p.workers),p.memo||""];
 }
 function gradeRow(g){
-  return [mdOf(g.date),(g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・"),g.sourceLot||"",
-    g.gram+"g × "+g.packs+"袋 = "+fmtKg(g.qty)+" kg",g.lot||"",
-    g.mark==="seal"?"シール "+(g.seals||0)+"枚":"印刷済み包材",
+  return [mdOf(g.date),g.logId?gradeName(g):(g.teas||[]).map(function(k){return teaOf(k).ja;}).join("・"),g.sourceLot||"",
+    gradeQtyText(g),g.lot||"",gradeMarkText(g),
     g.result==="pass"?"適合":"不適合",wNames(g.workers),g.memo||""];
 }
 function cleanRow(c){
@@ -6803,6 +6974,7 @@ function toast(m){
 }
 var currentView="entry";
 function showView(v){
+  if(v!=="ship")printAfterShip=false;
   currentView=v;
   ["entry","proc","grade","ship","clean","list","master","pdf","import"].forEach(function(k){
     document.getElementById("view-"+k).classList.toggle("hidden",k!==v);
@@ -6861,6 +7033,7 @@ document.getElementById("save").onclick=function(){
 };
 document.getElementById("gdate").onchange=function(){gdraft.date=this.value;renderGrade();};
 document.getElementById("gGram").oninput=function(){gdraft.gram=this.value;renderGradeTotals();};
+document.getElementById("gLeafKg").oninput=function(){gdraft.kg=this.value;renderGradeTotals();};
 document.getElementById("gPacks").oninput=function(){
   gdraft.packs=this.value;
   if(gdraft.mark==="seal"&&!gdraft.seals){gdraft.seals=this.value;document.getElementById("gSeals").value=this.value;}
